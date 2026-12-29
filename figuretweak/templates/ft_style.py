@@ -1,6 +1,6 @@
-"""House style for figures made from FigureTweak templates in a paper that has no style.py of its own.
+"""House style for figures made from Figure-Best templates in a paper that has no style.py of its own.
 
-A Page is a matplotlib figure laid out in millimetres; Page.save re-applies the hand edits made in FigureTweak
+A Page is a matplotlib figure laid out in millimetres; Page.save re-applies the hand edits made in Figure-Best
 (<stem>.tweaks.json, through tweak.apply) and writes svg, pdf and png. Copied next to a new figure as style.py.
 """
 import os

@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流程图工作台 · Figure-Best</title>
+<link rel="stylesheet" href="/hub/flow/core.css">
+<style>
+/* Layout: a PPT-style studio -- title bar and ribbon on top, insert library on the left, the canvas in the middle,
+   properties (or the reader's view) on the right, a status bar at the bottom. */
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;display:grid;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden}
+button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+button.on{background:color-mix(in srgb,var(--focus) 15%,var(--surface));border-color:var(--focus)}
+button.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.top{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:6px}
+.top button{white-space:nowrap}
+@media (max-width:1400px){.top .brand,.modes kbd{display:none}.top .ti{min-width:120px;width:180px}.rtabs{margin-left:4px}}
+@media (max-width:1100px){.body{grid-template-columns:220px minmax(0,1fr) 300px}.modes button{padding:5px 8px}}
+.top .brand{font-weight:900;letter-spacing:.02em}
+.top .ti{font-size:16px;font-weight:700;border:1px solid transparent;border-radius:6px;padding:2px 6px;min-width:180px;background:none}
+.top .ti:hover,.top .ti:focus{border-color:var(--line)}
+.sbar .st{font-weight:700;white-space:nowrap}
+.sbar .st.dirty{color:var(--alert)}
+.rtabs{display:flex;gap:2px;margin-left:16px}
+.rtabs button{border:0;border-radius:6px 6px 0 0;background:none;padding:4px 14px;color:var(--ink2)}
+.rtabs button[aria-selected="true"]{background:var(--bg);color:var(--ink);font-weight:700}
+.ribbon{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:stretch;padding:8px 14px;background:var(--bg);border-bottom:1px solid var(--line);min-height:62px}
+.rg{display:flex;flex-direction:column;gap:3px;padding-right:14px;border-right:1px solid var(--line)}
+.rg:last-child{border-right:0}
+.rg .rb{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.rg small{font-size:11px;color:var(--muted);text-align:center}
+.rb button{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.rb button svg{width:16px;height:16px;flex:none}
+.body{display:grid;grid-template-columns:280px minmax(0,1fr) 360px;min-height:0}
+.body.nolib{grid-template-columns:0 minmax(0,1fr) 360px}
+/* library */
+.lib{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ltabs{display:flex;border-bottom:1px solid var(--line)}
+.ltabs button{flex:1;border:0;border-radius:0;background:none;padding:8px 0;color:var(--ink2);border-bottom:2px solid transparent}
+.ltabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.lbody{overflow:auto;padding:10px 12px 16px;min-height:0}
+.lbody h4{margin:10px 0 6px;font-size:12.5px;color:var(--ink2)}
+.lbody h4:first-child{margin-top:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 5px;border:1px solid var(--line);border-radius:10px;
+  background:var(--canvas);cursor:grab;font-size:11.5px;color:var(--ink2);user-select:none;text-align:center}
+.tile:hover{border-color:var(--focus);color:var(--ink)}
+.tile svg,.tile img{width:30px;height:24px;color:var(--ink)}
+.itile{aspect-ratio:1;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);cursor:grab;color:var(--ink);display:grid;place-items:center}
+.itile:hover{border-color:var(--focus)}
+.itile svg,.itile img{width:100%;height:100%}
+.row{display:flex;gap:6px;align-items:center}
+.row input[type=text],.row input[type=search],.row input[type=url]{flex:1;min-width:0}
+.lbody input,.lbody textarea,.lbody select{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--canvas)}
+.lbody textarea{min-height:64px;resize:vertical}
+.hintx{font-size:12px;color:var(--muted);margin:6px 0}
+.mode{display:flex;gap:10px;font-size:12.5px;margin:6px 0 8px}
+.mode label{display:flex;gap:4px;align-items:center}
+.mode input{width:auto}
+.aiprev{display:flex;gap:10px;align-items:center;margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.aiprev .itile{width:64px;flex:none}
+/* canvas */
+.mid{min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px}
+.mid .stage{flex:1;min-height:0;border-radius:12px}
+.mid .stage.nogrid{background-image:none}
+.legend{margin-top:8px}
+.marq{position:absolute;border:1.5px dashed var(--focus);background:color-mix(in srgb,var(--focus) 8%,transparent);pointer-events:none;z-index:9}
+.edit .node,.edit .area,.edit .lbl{cursor:grab}
+.edit .lbl{padding:1px 3px;border-radius:4px}
+.edit .lbl.sel{outline:2px dashed var(--focus)}
+.edit .lane .ln{cursor:pointer}
+.edit .lane.sel{outline:2px dashed var(--focus);outline-offset:3px}
+.rz{position:absolute;right:-6px;bottom:-6px;width:14px;height:14px;cursor:nwse-resize;background:var(--surface);
+  border:2px solid var(--focus);border-radius:4px;z-index:3}
+.area:not(.sel) .rz{display:none}
+.connecting .node .dot,.connecting .area{box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 35%,transparent)}
+.dropping .stage{outline:3px dashed var(--focus);outline-offset:-6px}
+/* properties */
+.props{border-left:1px solid var(--line);background:var(--surface);overflow:auto;min-height:0}
+.props .panel{border:0;border-radius:0;box-shadow:none}
+.form{display:grid;gap:10px;padding:12px 16px 20px}
+.form label{display:grid;gap:3px;font-size:12.5px;color:var(--ink2)}
+.form input,.form select,.form textarea{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--canvas)}
+.form input[type=checkbox]{width:auto}
+.form input[type=color]{padding:0 2px;height:30px}
+.form textarea{font-family:var(--f-mono);font-size:12.5px;min-height:64px;resize:vertical}
+.form textarea.big{min-height:140px}
+.form textarea.txt{font-family:var(--f-body);font-size:13.5px}
+.form .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+.form h3{margin:0;font-size:16px}
+.form h4{margin:6px 0 0;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.form .acts{display:flex;flex-wrap:wrap;gap:6px}
+.form .colorf{display:flex;gap:6px;align-items:center}
+.form .colorf input[type=color]{width:46px;flex:none}
+.form .colorf button{font-size:12px}
+.form .icp{display:flex;gap:8px;align-items:center}
+.form .icp .itile{width:40px}
+.ch{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--surface);border:2.5px solid var(--focus);
+  cursor:crosshair;z-index:4;display:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 20%,transparent)}
+.node .ch{left:15px;top:-7px}
+.area .ch{right:-8px;top:calc(50% - 7px)}
+.node:hover .ch,.area:hover .ch,.node.sel .ch,.area.sel .ch{display:block}
+.connecting .ch{display:none!important}
+.wp{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:3px;background:var(--focus);border:2px solid var(--surface);
+  cursor:move;z-index:6;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.wp.add{border-radius:50%;background:var(--surface);border:2px solid var(--focus);opacity:.85}
+svg.tmpline{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:8}
+.draft{display:flex;gap:8px;align-items:center;padding:6px 14px;background:color-mix(in srgb,var(--focus) 12%,var(--surface));
+  border-bottom:1px solid var(--line);font-size:13px}
+.draft[hidden]{display:none}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);margin-left:10px}
+.modes button{border:0;border-radius:0;padding:5px 12px;display:inline-flex;gap:5px;align-items:center;font-size:13px;color:var(--ink2)}
+.modes button svg{width:15px;height:15px}
+.modes button[aria-pressed="true"]{background:var(--mc,var(--ink));color:#fff}
+.modes kbd{font:11px var(--f-mono);opacity:.7}
+body[data-mode="view"]{--mc:#5E6470} body[data-mode="content"]{--mc:#2F5AA8} body[data-mode="layout"]{--mc:#467238} body[data-mode="connect"]{--mc:#8A5638}
+.mid .stage{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc,transparent) 35%,transparent)}
+body[data-mode="view"] .edit .node,body[data-mode="view"] .edit .area,body[data-mode="view"] .edit .lbl{cursor:pointer}
+body[data-mode="content"] .edit .node,body[data-mode="content"] .edit .area,body[data-mode="content"] .edit .lbl{cursor:text}
+body[data-mode="connect"] .edit .node,body[data-mode="connect"] .edit .area{cursor:crosshair}
+body:not([data-mode="layout"]):not([data-mode="connect"]) .ch,body:not([data-mode="layout"]) .rz,body:not([data-mode="layout"]):not([data-mode="connect"]) .wp{display:none!important}
+body[data-mode="connect"] .ch{display:block}
+.lockb{position:absolute;right:4px;top:4px;width:14px;height:14px;color:var(--muted);pointer-events:none;z-index:3}
+.node .lockb{left:12px;top:8px;right:auto}
+.modetip{font-size:12px;color:#fff;background:var(--mc);border-radius:999px;padding:1px 10px}
+.inl{position:absolute;z-index:20;min-width:140px;padding:4px 8px;font:700 15px var(--f-body);border:2px solid var(--focus);border-radius:8px;background:var(--surface);color:var(--ink)}
+.toast button{margin-left:12px;background:var(--surface);color:var(--ink);border:0;border-radius:7px;padding:2px 10px;cursor:pointer;pointer-events:auto}
+.toast.act{pointer-events:auto}
+.confirm{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 25%,transparent);z-index:35}
+.confirm[hidden]{display:none}
+.confirm div{background:var(--surface);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);max-width:420px;display:grid;gap:12px}
+.confirm .acts{display:flex;gap:8px;justify-content:flex-end}
+
+.fbguide{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,#111418 45%,transparent);padding:16px}
+.fbguide[hidden]{display:none}
+.fbguide .gcard{background:var(--surface,#fff);color:var(--ink,#191C21);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;
+  padding:20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;gap:12px}
+.fbguide h2{margin:0;font-size:20px}
+.fbguide ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.fbguide table{border-collapse:collapse;width:100%;font-size:13px}
+.fbguide td{border-top:1px solid var(--line,#ddd);padding:5px 6px;vertical-align:top}
+.fbguide td:first-child{white-space:nowrap;font-weight:700;font-family:Consolas,monospace;width:1%}
+.fbguide .gfoot{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fbguide .gfoot label{margin-right:auto;font-size:13px;display:flex;gap:6px;align-items:center}
+.mt{font-size:12px;color:var(--muted);white-space:nowrap}
+.sbar{display:flex;gap:16px;align-items:center;padding:4px 14px;font-size:12px;color:var(--muted);background:var(--surface);border-top:1px solid var(--line)}
+.sbar .zv{font-family:var(--f-mono)}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 16px;border-radius:10px;
+  font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:80vw}
+.toast.on{opacity:1}
+.veil{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);display:none;place-items:center;z-index:30;font-size:15px}
+.veil.on{display:grid}
+</style></head>
+<body>
+<div class="top">
+  <a href="/"><button title="回到论文列表">← 论文列表</button></a>
+  <span class="brand">流程图工作台</span>
+  <input class="ti" id="docTitle" aria-label="流程图标题">
+  <div class="rtabs" role="tablist" id="rtabs">
+    <button role="tab" data-r="home" aria-selected="true">开始</button><button role="tab" data-r="insert" aria-selected="false">插入</button>
+    <button role="tab" data-r="arrange" aria-selected="false">排列</button><button role="tab" data-r="view" aria-selected="false">视图</button>
+  </div>
+  <div class="modes" role="group" aria-label="模式" id="modes">
+    <button data-m="view" title="浏览：点节点看读者看到的内容，什么都不会改（快捷键 1）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>浏览<kbd>1</kbd></button>
+    <button data-m="content" title="内容：只改文字和属性，双击节点改标题；节点拖不动（快捷键 2）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L19 9l-4-4L4 16z M13 7l4 4"/></svg>内容<kbd>2</kbd></button>
+    <button data-m="layout" title="排版：拖动、改大小、框选、对齐、拐点（快捷键 3）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18 M3 12h18 M12 3l-3 3 M12 3l3 3 M12 21l-3-3 M12 21l3-3 M3 12l3-3 M3 12l3 3 M21 12l-3-3 M21 12l-3 3"/></svg>排版<kbd>3</kbd></button>
+    <button data-m="connect" title="连线：从节点边上的点拖到另一个节点，或先后点两个节点（快捷键 4）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H13a4 4 0 0 1 4 4v5.5"/></svg>连线<kbd>4</kbd></button>
+  </div>
+  <span style="flex:1"></span>
+  <button data-theme-btn id="bTheme"></button>
+  <button id="bHelp" title="使用指引和快捷键（?）">?</button>
+  <button id="bPreview" title="看读者点开时的样子">预览</button>
+  <button id="bOpenHtml" title="用浏览器打开生成的网页">打开网页</button>
+  <button class="pri" id="bSave" title="Ctrl+S">保存</button>
+</div>
+<div class="ribbon" id="ribbon"></div>
+<div class="draft" id="draftBar" hidden><span id="draftText"></span><button id="draftUse">恢复草稿</button><button id="draftDrop">丢弃</button></div>
+<div class="body" id="body">
+  <aside class="lib" id="lib">
+    <div class="ltabs" role="tablist" id="ltabs">
+      <button role="tab" data-l="shapes" aria-selected="true">形状</button><button role="tab" data-l="icons" aria-selected="false">图标</button>
+      <button role="tab" data-l="images" aria-selected="false">图片</button><button role="tab" data-l="figs" aria-selected="false">论文图</button>
+    </div>
+    <div class="lbody" id="lbody"></div>
+  </aside>
+  <div class="mid" id="mid">
+    <div id="main" style="flex:1;min-height:0;display:flex;flex-direction:column">
+      <div class="stage" id="stage"><div class="sizer" id="sizer"><div class="canvas" id="cv"></div></div></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <aside class="props" id="props"><div id="form" class="form"></div><aside class="panel" id="panel" hidden></aside></aside>
+</div>
+<div class="sbar"><span class="st" id="est">正在打开…</span><span class="mt" id="mtime" title="流程图文件最近一次保存的时间"></span><span id="sInfo">—</span><span id="sSel"></span><span style="margin-left:auto">缩放 <span class="zv" id="zv">100%</span></span>
+  <span id="sMode"></span></div>
+<div class="toast" id="toast"></div>
+<div class="veil" id="veil"><span id="veilText">正在处理…</span></div>
+<div class="confirm" id="confirm" hidden><div><b id="cfText"></b><div class="acts"><button id="cfNo">取消</button><button class="pri" id="cfYes">确定</button></div></div></div>
+
+<script>
+const FLOW_ID = %%ID%%;
+const EDIT = true;
+let D = {nodes: [], edges: [], lanes: [], labels: [], assets: {}}, INLINE = {}, META = {};
+</script>
+<script src="/hub/flow/core.js"></script>
+<script>
+// ---------------------------------------------------------------------------------------------------------------
+// built-in icons: 24 x 24 line drawings (stroke = currentColor)
+const IC = {
+  文档: 'M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6', 数据库: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  搜索: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 设置: 'M4 6h9 M17 6h3 M4 12h3 M11 12h9 M4 18h11 M19 18h1 <circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  通过: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>', 不通过: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6 M15 9l-6 6"/>',
+  警告: 'M12 3l10 18H2z M12 10v5 M12 18v.5', 人: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+  团队: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.4 2.7-5 6-5s6 1.6 6 5 M15 15.5c3 0 6 1.3 6 4.5"/>',
+  AI: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4 M9 17h6"/><circle cx="12" cy="3" r="1"/><circle cx="9.5" cy="13" r="1.2"/><circle cx="14.5" cy="13" r="1.2"/>',
+  芯片: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4"/>',
+  烧瓶: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M7.5 15h9',
+  反应器: '<rect x="7" y="2.5" width="10" height="17" rx="5"/><path d="M7 8h10 M7 14h10 M3 6h4 M17 16h4 M12 19.5V22"/>',
+  精馏塔: '<rect x="9" y="2" width="6" height="20" rx="3"/><path d="M9 7h6 M9 11h6 M9 15h6 M15 5h5 M4 19h5"/>',
+  压缩机: '<circle cx="11" cy="12" r="6.5"/><path d="M17.5 12H22 M2 12h2.5 M8 15l3-6 3 6"/>',
+  换热器: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h3l2-4 3 8 3-8 2 4h3"/>', 加热: 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 2 2 3 4 3 0-3-1-5 0-8z',
+  冷却: 'M12 2v20 M3.3 7l17.4 10 M3.3 17L20.7 7 M9.5 3.5L12 6l2.5-2.5 M9.5 20.5L12 18l2.5 2.5', 能量: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  成本: '<circle cx="12" cy="12" r="9"/><path d="M15 9c-.8-1-5-1.6-5 .8 0 3 5 1.2 5 4.2 0 2.4-4.2 2-5 .8 M12 6v2 M12 16v2"/>',
+  柱状图: 'M4 20h16 M7 16v-5 M12 16V6 M17 16V9', 折线图: 'M4 20h16 M4 16l5-5 4 3 6-7', 时间: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  书: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z M5 19.5A1.5 1.5 0 0 0 6.5 21H19', 文件夹: 'M3 6h6l2 2h10v11H3z',
+  链接: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', 锁: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  查看: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z <circle cx="12" cy="12" r="3"/>', 循环: 'M20 11a8 8 0 0 0-14.5-4.5L4 8 M4 3.5V8h4.5 M4 13a8 8 0 0 0 14.5 4.5L20 16 M20 20.5V16h-4.5',
+  筛选: 'M3 4h18l-7 8v7l-4 2v-9z', 云: 'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 12a3 3 0 0 0 1 6z', 网络: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+  分子: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 9.2l3.6 6.6 M16.8 8.3l-3.6 7.4 M8.5 6.8l7-.6"/>',
+  原子: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-60 12 12)"/>',
+  审核: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5', 目标: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  清单: 'M10 6h10 M10 12h10 M10 18h10 M4 6l1.2 1.2L7.5 5 M4 12l1.2 1.2L7.5 11 M4 18l1.2 1.2L7.5 17', 服务器: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01 M7 16.5h.01"/>',
+  箭头: 'M4 12h16 M14 6l6 6-6 6', 开始: 'M7 4l13 8-13 8z', 对话: 'M4 5h16v11H9l-5 4z', 想法: 'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
+  代码: 'M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16', 监控: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8 M12 16v4 M6 12l3-3 3 2 5-5"/>',
+};
+const icSvg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${
+  body.split(/(?=<)/).map(p => p.startsWith('<') ? p : p.trim() ? `<path d="${p.trim()}"/>` : '').join('')}</svg>`;
+const SHAPE_NAMES = {rect: '矩形', round: '圆角矩形', pill: '胶囊', diamond: '判断', circle: '圆', hex: '准备', cylinder: '数据库', doc: '文档', para: '输入输出'};
+const ui = s => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
+
+// ---------------------------------------------------------------------------------------------------------------
+let MODE = 'content';
+const MODE_TIP = {view: '浏览：点节点看细节，不会改动任何东西', content: '内容：点选改属性，双击节点改标题；节点拖不动',
+  layout: '排版：拖动、改大小、框选、对齐；选中连线后拖圆点加拐点（双击删）', connect: '连线：从节点边上的点拖到另一个节点，或先后点两个节点'};
+function setMode(m) {
+  if (MODE === m) return; MODE = m; document.body.dataset.mode = m;
+  connecting = m === 'connect'; connectFrom = null; $('cv').classList.toggle('connecting', false);
+  $('modes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('sMode').innerHTML = `<span class="modetip">${MODE_TIP[m].split('：')[0]}</span> ${esc(MODE_TIP[m].split('：')[1])}`;
+  if (m === 'view') { setEditing(false); } else if (!editing) setEditing(true);
+  draw(); renderRibbon();
+}
+let editing = true, dirty = false, undo = [], redo = [], clip = null, connecting = false, connectFrom = null, snapOn = true;
+let iconMode = 'insert', lastAI = null;
+const toast = (m, label, fn) => { const t = $('toast'); t.textContent = m; t.classList.toggle('act', !!label);
+  if (label) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { t.classList.remove('on'); fn(); }; t.appendChild(b); }
+  t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), label ? 6000 : 2600); };
+function ask(text) { return new Promise(res => { $('cfText').textContent = text; $('confirm').hidden = false;
+  const done = v => { $('confirm').hidden = true; res(v); }; $('cfYes').onclick = () => done(true); $('cfNo').onclick = () => done(false); $('cfYes').focus(); }); }
+const veil = (on, text) => { $('veil').classList.toggle('on', on); if (text) $('veilText').textContent = text; };
+const snap = v => snapOn ? Math.round(v / 5) * 5 : Math.round(v);
+function touch() { dirty = true; const s = $('est'); s.textContent = '未保存'; s.classList.add('dirty'); }
+function push() { undo.push(JSON.stringify(D)); if (undo.length > 200) undo.shift(); redo = []; touch(); }
+function restore(from, to) { if (!from.length) return; to.push(JSON.stringify(D)); D = JSON.parse(from.pop()); MULTI.clear(); sel = null; touch(); redrawAll(); }
+function uid(p) { let i = 1; const ids = new Set([...(D.nodes || []), ...(D.labels || [])].map(x => x.id)); while (ids.has(p + i)) i++; return p + i; }
+function laneAt(y) { return (D.lanes || []).find(l => y >= l.y && y <= l.y + l.h) || {id: ''}; }
+function viewCenter() { const s = $('stage'); return [snap((s.scrollLeft + s.clientWidth / 2) / scale), snap((s.scrollTop + s.clientHeight / 2) / scale)]; }
+function toCanvas(ev) { const r = $('cv').getBoundingClientRect(); return [(ev.clientX - r.left) / scale, (ev.clientY - r.top) / scale]; }
+function blankDetail() { const o = {}; (D.tabs || []).forEach(([k]) => o[k] = ''); return o; }
+function selIds() { const s = new Set(MULTI); if (sel && sel.t === 'node') s.add(sel.id); return [...s].filter(node); }
+function api(path, body) {
+  return fetch(path, body === undefined ? {} : {method: 'POST', body: JSON.stringify(body)}).then(r => r.json())
+    .catch(() => ({error: '编辑器服务没有响应（Figure-Best 可能已退出）'}));
+}
+
+// ---- inserting ------------------------------------------------------------------------------------------------
+const PRESET = {
+  stop: () => ({kind: 'stop', title: '新步骤', note: '', chips: []}),
+  end: () => ({kind: 'end', title: '完成', note: ''}),
+  box: () => ({kind: 'box', title: '新方框', rows: '一句说明', w: 300, h: 120}),
+  table: () => ({kind: 'box', title: '表格', w: 320, h: 150, rows: '<table><tr><th>项目</th><th>数值</th></tr><tr><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td></tr></table>'}),
+  note: () => ({kind: 'note', text: '便签：写点说明', w: 200, h: 110}),
+  group: () => ({kind: 'group', title: '分组', w: 420, h: 220, color: '#6B7A8F'}),
+  label: () => null,
+};
+function addNode(item, at) {
+  push();
+  const [x, y] = at || viewCenter(), l = laneAt(y);
+  let n;
+  if (item.startsWith('shape:')) { const s = item.slice(6); n = {kind: 'shape', shape: s, text: SHAPE_NAMES[s], w: s === 'circle' ? 120 : s === 'diamond' ? 150 : 160, h: s === 'circle' ? 120 : s === 'diamond' ? 100 : 70}; }
+  else if (item === 'label') { const t = {id: uid('t'), x, y, text: '说明文字', style: 'plain', size: 14}; (D.labels = D.labels || []).push(t); select('label', t.id); return; }
+  else n = PRESET[item]();
+  n.id = uid(n.kind === 'stop' || n.kind === 'end' ? 'n' : n.kind);
+  n.lane = n.kind === 'stop' || n.kind === 'end' || n.kind === 'box' ? l.id : '';
+  if (isArea(n)) { n.x = snap(x - n.w / 2); n.y = snap(y - n.h / 2); } else { n.x = x; n.y = y; }
+  n.one = ''; n.detail = blankDetail();
+  insertNode(n);
+}
+function insertNode(n) { if (n.kind === 'group') D.nodes.unshift(n); else D.nodes.push(n); select('node', n.id); }
+function addAssetNode(aid, kind, at, w, h, title) {
+  push();
+  const [x, y] = at || viewCenter();
+  const n = {id: uid(kind), kind, asset: aid, x: snap(x - w / 2), y: snap(y - h / 2), w, h, lane: '', title: title || '', one: '', detail: blankDetail()};
+  insertNode(n);
+}
+function useIcon(svg, name, at) {                      // an icon chosen in the library: a new icon node, or the selected node's icon
+  const aid = 'i' + Math.abs([...svg].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36);
+  D.assets = D.assets || {};
+  const target = sel && sel.t === 'node' && node(sel.id);
+  if (iconMode === 'assign') {
+    if (!target || !['stop', 'end', 'box', 'shape', 'group'].includes(target.kind)) { toast('先选中一个站点、方框、形状或分组，再点图标'); return; }
+    push(); D.assets[aid] = {kind: 'svg', svg, name}; target.icon = aid; redrawAll(); toast('已设为「' + (target.title || target.text || target.id) + '」的图标'); return;
+  }
+  D.assets[aid] = {kind: 'svg', svg, name};
+  addAssetNode(aid, 'icon', at, 56, 56, '');
+  renderLib();
+}
+async function uploadFiles(files, at) {
+  for (const f of files) {
+    if (f.size > 12e6) { toast(f.name + ' 太大（上限 12 MB）'); continue; }
+    veil(true, '正在导入 ' + f.name + '…');
+    const b64 = await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+    const r = await api('/hub/flow/asset', {id: FLOW_ID, name: f.name, b64});
+    veil(false);
+    if (r.error) { toast('没导入：' + r.error); continue; }
+    await placeAsset(r, at);
+    at = at && [at[0] + 30, at[1] + 30];
+  }
+}
+async function placeAsset(r, at, title) {
+  D.assets = D.assets || {}; D.assets[r.aid] = r.entry; if (r.uri) INLINE[r.aid] = r.uri;
+  if (r.entry.kind === 'svg') { addAssetNode(r.aid, 'icon', at, 64, 64, title); renderLib(); return; }
+  const dims = await new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res([4, 3]); im.src = r.uri; });
+  const k = Math.min(360 / dims[0], 260 / dims[1], 1);
+  addAssetNode(r.aid, 'image', at, Math.round(dims[0] * k), Math.round(dims[1] * k), title);
+  renderLib();
+}
+
+// ---- library --------------------------------------------------------------------------------------------------
+let libTab = 'shapes', iconHits = [], figList = null;
+function tile(item, label, art) { return `<div class="tile" draggable="true" data-item="${item}" title="点击插入到画布中间，或拖到画布上">${art}<span>${label}</span></div>`; }
+function renderLib() {
+  const b = $('lbody'); let h = '';
+  if (libTab === 'shapes') {
+    h += '<h4>流程元素</h4><div class="grid3">'
+      + tile('stop', '站点', ui('<path d="M2 12h20"/><circle cx="12" cy="12" r="4" fill="var(--surface)"/>'))
+      + tile('end', '终点', ui('<circle cx="12" cy="12" r="6" fill="currentColor"/>'))
+      + tile('box', '方框', ui('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9h18"/>'))
+      + tile('table', '表格', ui('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 10h18 M3 14.5h18 M10 5v14"/>'))
+      + tile('note', '便签', ui('<path d="M4 4h16v11l-5 5H4z M15 20v-5h5"/>'))
+      + tile('group', '分组框', ui('<rect x="3" y="5" width="18" height="15" rx="3" stroke-dasharray="3 2.5"/><path d="M5 5h6"/>'))
+      + tile('label', '文字', ui('<path d="M5 6V4h14v2 M12 4v16 M9 20h6"/>')) + '</div>';
+    h += '<h4>形状</h4><div class="grid3">' + Object.entries(SHAPE_NAMES).map(([s, name]) =>
+      tile('shape:' + s, name, `<svg viewBox="0 0 64 40"><g fill="none" stroke="currentColor" stroke-width="2.4">${shapePath({shape: s, w: 64, h: 40})}</g></svg>`)).join('') + '</div>';
+    h += '<p class="hintx">连线：顶栏「插入 → 连线」，先点起点再点终点。连线的样式（主线、回路、虚线）在右边改。</p>';
+  } else if (libTab === 'icons') {
+    h += `<div class="mode"><label><input type="radio" name="im" value="insert"${iconMode === 'insert' ? ' checked' : ''}>插入到画布</label>
+          <label><input type="radio" name="im" value="assign"${iconMode === 'assign' ? ' checked' : ''}>设为选中节点的图标</label></div>`;
+    const own = Object.entries(D.assets || {}).filter(([, a]) => a.kind === 'svg');
+    if (own.length) h += '<h4>这张图里的图标</h4><div class="grid5">' + own.map(([id, a]) => `<div class="itile" data-own="${id}" title="${esc(a.name || id)}">${a.svg}</div>`).join('') + '</div>';
+    h += '<h4>内置图标</h4><div class="grid5">' + Object.keys(IC).map(k => `<div class="itile" draggable="true" data-ic="${esc(k)}" title="${esc(k)}">${icSvg(IC[k])}</div>`).join('') + '</div>';
+    h += `<h4>在线搜索（Iconify，20 万个开源图标）</h4><div class="row"><input type="search" id="iq" placeholder="英文关键词，如 reactor、database、robot"><button id="iqGo">搜索</button></div>
+          <div class="grid5" id="iqRes" style="margin-top:8px">${iconHits.map(n => `<div class="itile" data-iconify="${esc(n)}" title="${esc(n)}"><img loading="lazy" src="https://api.iconify.design/${n.replace(':', '/')}.svg" alt=""></div>`).join('')}</div>`;
+    h += `<h4>让 AI 画一个</h4><textarea id="aiq" placeholder="写要画什么，例如：带搅拌的釜式反应器；或：两个人在核对表格"></textarea>
+          <div class="row" style="margin-top:6px"><button id="aiGo">生成图标</button><span class="hintx">用本机配置的 GPT 接口，几秒到半分钟</span></div>
+          ${lastAI ? `<div class="aiprev"><div class="itile">${lastAI.svg}</div><div><div>${esc(lastAI.what)}</div><div class="hintx">${esc(lastAI.model)}</div><button id="aiUse">使用这个</button> <button id="aiAgain">再画一个</button></div></div>` : ''}`;
+  } else if (libTab === 'images') {
+    h += `<h4>从电脑导入</h4><button id="pick">选择图片…</button><input type="file" id="file" accept="image/*,.svg" multiple hidden>
+          <p class="hintx">也可以把图片文件直接拖进画布，或复制图片后在画布上 Ctrl+V。支持 PNG、JPG、GIF、WEBP、SVG；大图会自动缩小到 2000 像素。</p>
+          <h4>从网址导入</h4><div class="row"><input type="url" id="iu" placeholder="https://…/picture.png"><button id="iuGo">导入</button></div>
+          <p class="hintx">GPT 生成的图（如 ChatGPT 网页里画好的）下载后从电脑导入即可。</p>`;
+    const imgs = Object.entries(D.assets || {}).filter(([, a]) => a.kind === 'image');
+    if (imgs.length) h += '<h4>这张图里的图片</h4><div class="grid3">' + imgs.map(([id, a]) => `<div class="itile" data-img="${id}" title="${esc(a.name || id)}"><img src="${INLINE[id] || ''}" alt=""></div>`).join('') + '</div>';
+  } else {
+    h += '<h4>这篇论文的图</h4><p class="hintx">点一张图，把它的 PNG（缩到 1600 像素）作为图片放进流程图。论文图重新出图后，这里的副本不会自动更新，需要再插一次。</p>';
+    if (!figList) { h += '<p class="hintx">正在读取…</p>'; api('/hub/flow/figures?id=' + FLOW_ID).then(r => { figList = r.figs || []; if (libTab === 'figs') renderLib(); }); }
+    else h += figList.length ? '<div class="grid3">' + figList.map(f => `<div class="tile" data-fig="${f.id}" title="${esc(f.label)}"><img src="${f.thumb}" alt="" style="width:100%;height:60px;object-fit:contain"><span>${esc(f.label)}</span></div>`).join('') + '</div>'
+      : '<p class="hintx">这个版本里没有可编辑的论文图。</p>';
+  }
+  b.innerHTML = h;
+  b.querySelectorAll('[data-item]').forEach(t => { t.onclick = () => addNode(t.dataset.item); t.ondragstart = e => e.dataTransfer.setData('text/flow-item', t.dataset.item); });
+  b.querySelectorAll('[data-ic]').forEach(t => { t.onclick = () => useIcon(icSvg(IC[t.dataset.ic]), t.dataset.ic); t.ondragstart = e => e.dataTransfer.setData('text/flow-ic', t.dataset.ic); });
+  b.querySelectorAll('[data-own]').forEach(t => t.onclick = () => { const a = D.assets[t.dataset.own]; useIcon(a.svg, a.name); });
+  b.querySelectorAll('[data-img]').forEach(t => t.onclick = async () => placeAsset({aid: t.dataset.img, entry: D.assets[t.dataset.img], uri: INLINE[t.dataset.img]}));
+  b.querySelectorAll('[name=im]').forEach(r => r.onchange = () => iconMode = r.value);
+  b.querySelectorAll('[data-iconify]').forEach(t => t.onclick = async () => {
+    const r = await api('/hub/icons/svg?name=' + encodeURIComponent(t.dataset.iconify));
+    if (r.error) toast('没取到图标：' + r.error); else useIcon(r.svg, t.dataset.iconify);
+  });
+  b.querySelectorAll('[data-fig]').forEach(t => t.onclick = async () => {
+    veil(true, '正在插入论文图…');
+    const r = await api('/hub/flow/figure', {id: FLOW_ID, fig: t.dataset.fig}); veil(false);
+    if (r.error) toast('没插入：' + r.error); else placeAsset(r, null, t.title);
+  });
+  const on = (id, ev, f) => { const el = $(id); if (el) el[ev] = f; };
+  const search = async () => { const q = $('iq').value.trim(); if (!q) return; $('iqRes').innerHTML = '<span class="hintx">搜索中…</span>';
+    const r = await api('/hub/icons/search?q=' + encodeURIComponent(q)); iconHits = r.icons || [];
+    if (r.error) toast('搜索失败：' + r.error); renderLib(); setTimeout(() => { if ($('iq')) $('iq').value = q; }, 0); };
+  on('iqGo', 'onclick', search); on('iq', 'onkeydown', e => { if (e.key === 'Enter') search(); });
+  const gen = async () => { const what = ($('aiq') || {}).value || (lastAI && lastAI.what) || ''; veil(true, 'AI 正在画图标…');
+    const r = await api('/hub/icons/ai', {prompt: what}); veil(false);
+    if (r.error) { toast(r.error); return; } lastAI = {svg: r.svg, model: r.model, what}; renderLib(); };
+  on('aiGo', 'onclick', gen); on('aiAgain', 'onclick', gen);
+  on('aiUse', 'onclick', () => useIcon(lastAI.svg, 'AI：' + lastAI.what));
+  on('pick', 'onclick', () => $('file').click()); on('file', 'onchange', e => uploadFiles([...e.target.files]));
+  on('iuGo', 'onclick', async () => { const url = $('iu').value.trim(); if (!url) return; veil(true, '正在下载…');
+    const r = await api('/hub/flow/asset_url', {id: FLOW_ID, url}); veil(false);
+    if (r.error) toast('没导入：' + r.error); else placeAsset(r); });
+}
+$('ltabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+  libTab = b.dataset.l; $('ltabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); renderLib(); });
+
+// ---- ribbon ---------------------------------------------------------------------------------------------------
+let rtab = 'home';
+const RB = {
+  home: [['编辑', [['undo', '撤销', '<path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/>'], ['redo', '重做', '<path d="M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3"/>'],
+          ['copy', '复制', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'],
+          ['paste', '粘贴', '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1 M9 10h6 M9 14h6"/>'], ['dup', '再制', '<rect x="4" y="4" width="11" height="11" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2"/>'],
+          ['del', '删除', '<path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"/>']]],
+         ['连线', [['connect', '连线', '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H13a4 4 0 0 1 4 4v5.5"/>']]],
+         ['导出', [['ex:png', 'PNG', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'],
+          ['ex:svg', 'SVG', '<path d="M4 18l5-12 5 12 M6 13h6 M16 6l4 6-4 6"/>'], ['ex:pdf', 'PDF', '<path d="M6 3h8l4 4v14H6z M14 3v4h4"/>']]],
+         ['讲解', [['present', '演示', '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8 M12 16v4 M10 8l4 2-4 2z"/>']]],
+         ['整张图', [['sheet', '整张图设置', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>'], ['lanes', '泳道', '<path d="M3 5h18 M3 12h18 M3 19h18"/>']]]],
+  insert: [['流程', [['i:stop', '站点', '<path d="M2 12h20"/><circle cx="12" cy="12" r="4"/>'], ['i:end', '终点', '<circle cx="12" cy="12" r="6"/>'],
+            ['i:box', '方框', '<rect x="3" y="5" width="18" height="14" rx="2.5"/>'], ['i:table', '表格', '<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18 M10 5v14"/>']]],
+           ['形状', [['i:shape:round', '圆角', '<rect x="3" y="6" width="18" height="12" rx="4"/>'], ['i:shape:diamond', '判断', '<path d="M12 3l9 9-9 9-9-9z"/>'],
+            ['i:shape:circle', '圆', '<circle cx="12" cy="12" r="8"/>'], ['i:shape:cylinder', '数据库', '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6"/>'],
+            ['lib:shapes', '更多形状…', '<path d="M4 4h7v7H4z M13 13h7v7h-7z M17.5 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/>']]],
+           ['标注', [['i:label', '文字', '<path d="M5 6V4h14v2 M12 4v16"/>'], ['i:note', '便签', '<path d="M4 4h16v11l-5 5H4z"/>'], ['i:group', '分组框', '<rect x="3" y="5" width="18" height="15" rx="3" stroke-dasharray="3 2.5"/>'],
+            ['connect', '连线', '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H13a4 4 0 0 1 4 4v5.5"/>']]],
+           ['素材', [['lib:icons', '图标', '<circle cx="12" cy="12" r="9"/><path d="M8.5 13.5s1.3 2 3.5 2 3.5-2 3.5-2 M9 9.5h.01 M15 9.5h.01"/>'],
+            ['lib:images', '图片', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'],
+            ['lib:figs', '论文图', '<path d="M4 20h16 M7 16v-5 M12 16V6 M17 16V9"/>']]]],
+  arrange: [['层级', [['front', '置于顶层', '<rect x="8" y="8" width="12" height="12" rx="2" fill="currentColor"/><rect x="4" y="4" width="12" height="12" rx="2"/>'],
+             ['back', '置于底层', '<rect x="4" y="4" width="12" height="12" rx="2" fill="currentColor"/><rect x="8" y="8" width="12" height="12" rx="2"/>']]],
+            ['对齐（多选）', [['al', '左对齐', '<path d="M4 3v18 M8 7h10 M8 12h6 M8 17h12"/>'], ['ac', '水平居中', '<path d="M12 3v18 M6 7h12 M8 12h8 M5 17h14"/>'], ['ar', '右对齐', '<path d="M20 3v18 M6 7h10 M10 12h6 M4 17h12"/>'],
+             ['at', '顶对齐', '<path d="M3 4h18 M7 8v10 M12 8v6 M17 8v12"/>'], ['am', '垂直居中', '<path d="M3 12h18 M7 6v12 M12 8v8 M17 5v14"/>'], ['ab', '底对齐', '<path d="M3 20h18 M7 6v10 M12 10v6 M17 4v12"/>']]],
+            ['分布（三个以上）', [['dh', '横向等距', '<path d="M4 4v16 M20 4v16 M10 8h4v8h-4z"/>'], ['dv', '纵向等距', '<path d="M4 4h16 M4 20h16 M8 10h8v4H8z"/>']]],
+            ['吸附', [['snap', '吸附 5 像素', '<path d="M5 5h4v4H5z M15 15h4v4h-4z M9 9l6 6"/>']]]],
+  view: [['显示', [['over', '总览', '<path d="M3 12h18"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/>'], ['det', '细节', '<path d="M3 8h18 M6 12h12 M8 16h8"/>'],
+          ['grid', '网格', '<path d="M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16"/>'], ['libtoggle', '素材栏', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>']]],
+         ['缩放', [['zout', '缩小', '<circle cx="11" cy="11" r="7"/><path d="M8 11h6 M20 20l-4-4"/>'], ['zin', '放大', '<circle cx="11" cy="11" r="7"/><path d="M8 11h6 M11 8v6 M20 20l-4-4"/>'],
+          ['zfit', '适应窗口', '<path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/>'], ['z100', '100%', '<path d="M5 8l2-2v12 M11 12a2 3 0 1 0 4 0 2 3 0 1 0-4 0"/>']]],
+         ['讲解', [['present', '演示', '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8 M12 16v4 M10 8l4 2-4 2z"/>']]],
+         ['画布', [['sheet', '画布大小', '<rect x="3" y="4" width="18" height="16" rx="2"/>'], ['canvasfit', '画布贴合内容', '<path d="M4 4h16v16H4z M8 8h8v8H8z"/>']]]],
+};
+function renderRibbon() {
+  $('ribbon').innerHTML = RB[rtab].map(([g, items]) => `<div class="rg"><div class="rb">${items.map(([a, t, s]) => {
+    const on = (a === 'connect' && connecting) || (a === 'snap' && snapOn) || (a === 'grid' && !$('stage').classList.contains('nogrid'))
+      || (a === 'over' && mode === 'over') || (a === 'det' && mode === 'det') || (a === 'libtoggle' && !$('body').classList.contains('nolib'));
+    return `<button data-a="${a}"${on ? ' class="on"' : ''}>${ui(s)}${t}</button>`; }).join('')}</div><small>${g}</small></div>`).join('');
+  $('ribbon').querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+}
+$('rtabs').querySelectorAll('button').forEach(b => b.onclick = () => { rtab = b.dataset.r; $('rtabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); renderRibbon(); });
+function showLib(t) { $('body').classList.remove('nolib'); libTab = t; $('ltabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x.dataset.l === t)); renderLib(); }
+function bbox(n) { return isArea(n) ? [n.x, n.y, n.w, n.h] : [n.x, n.y, 0, 0]; }
+function moveTo(n, x, y) { n.x = Math.round(x); n.y = Math.round(y); }
+function act(a) {
+  const ids = selIds(), ns = ids.map(node);
+  if (a.startsWith('i:')) return addNode(a.slice(2));
+  if (a.startsWith('ex:')) return exportAs(a.slice(3));
+  if (a === 'present') { presBack = editing; setEditing(false); return presStart(); }
+  if (a.startsWith('lib:')) return showLib(a.slice(4));
+  if (a === 'undo') return restore(undo, redo);
+  if (a === 'redo') return restore(redo, undo);
+  if (a === 'copy') return copySel();
+  if (a === 'paste') return pasteClip();
+  if (a === 'dup') { copySel(); return pasteClip(); }
+  if (a === 'del') return del();
+  if (a === 'connect') return setMode(MODE === 'connect' ? 'layout' : 'connect');
+  if (a === 'sheet') return select(null);
+  if (a === 'lanes') return (D.lanes || []).length ? select('lane', D.lanes[0].id) : (select(null), toast('在「整张图设置」里加泳道'));
+  if (a === 'front' || a === 'back') { if (!ns.length) return toast('先选中节点'); push();
+    D.nodes = D.nodes.filter(n => !ids.includes(n.id)); if (a === 'front') D.nodes.push(...ns); else D.nodes.unshift(...ns); return redrawAll(); }
+  if (/^a[lcrtmb]$/.test(a)) { if (ns.length < 2) return toast('先按住 Shift 选中两个以上节点'); push();
+    const bs = ns.map(bbox), minX = Math.min(...bs.map(b => b[0])), maxX = Math.max(...bs.map(b => b[0] + b[2])), minY = Math.min(...bs.map(b => b[1])), maxY = Math.max(...bs.map(b => b[1] + b[3]));
+    ns.forEach((n, i) => { const [x, y, w, h] = bs[i];
+      if (a === 'al') moveTo(n, minX, y); if (a === 'ar') moveTo(n, maxX - w, y); if (a === 'ac') moveTo(n, (minX + maxX) / 2 - w / 2, y);
+      if (a === 'at') moveTo(n, x, minY); if (a === 'ab') moveTo(n, x, maxY - h); if (a === 'am') moveTo(n, x, (minY + maxY) / 2 - h / 2); });
+    return redrawAll(); }
+  if (a === 'dh' || a === 'dv') { if (ns.length < 3) return toast('先按住 Shift 选中三个以上节点'); push();
+    const k = a === 'dh' ? 0 : 1, sorted = [...ns].sort((p, q) => bbox(p)[k] - bbox(q)[k]), b0 = bbox(sorted[0]), bl = bbox(sorted[sorted.length - 1]);
+    const total = sorted.reduce((s, n) => s + bbox(n)[k + 2], 0), gap = (bl[k] + bl[k + 2] - b0[k] - total) / (sorted.length - 1);
+    let p = b0[k]; sorted.forEach(n => { const b = bbox(n); if (k === 0) moveTo(n, p, b[1]); else moveTo(n, b[0], p); p += b[k + 2] + gap; });
+    return redrawAll(); }
+  if (a === 'snap') { snapOn = !snapOn; renderRibbon(); return toast(snapOn ? '拖动时吸附到 5 像素' : '自由拖动'); }
+  if (a === 'over' || a === 'det') { mode = a; draw(); return renderRibbon(); }
+  if (a === 'grid') { $('stage').classList.toggle('nogrid'); return renderRibbon(); }
+  if (a === 'libtoggle') { $('body').classList.toggle('nolib'); renderRibbon(); return setTimeout(fitIfNeeded, 50); }
+  if (a === 'zin') { userZoomed = true; return setScale(scale * 1.15); }
+  if (a === 'zout') { userZoomed = true; return setScale(scale / 1.15); }
+  if (a === 'zfit') { userZoomed = false; return fit(); }
+  if (a === 'z100') { userZoomed = true; return setScale(1); }
+  if (a === 'canvasfit') { push(); let mx = 0, my = 0;
+    (D.nodes || []).forEach(n => { const [x, y, w, h] = bbox(n); mx = Math.max(mx, x + w + (isArea(n) ? 0 : 90)); my = Math.max(my, y + h + (isArea(n) ? 0 : 90)); });
+    (D.lanes || []).forEach(l => my = Math.max(my, l.y + l.h)); (D.labels || []).forEach(l => { mx = Math.max(mx, l.x + 200); my = Math.max(my, l.y + 30); });
+    D.size = [Math.ceil(mx / 10) * 10 + 30, Math.ceil(my / 10) * 10 + 16]; return redrawAll(); }
+}
+
+// ---- clipboard, delete ----------------------------------------------------------------------------------------
+function copySel() {
+  const ids = selIds(); if (!ids.length) return toast('先选中节点');
+  clip = {nodes: ids.map(id => JSON.parse(JSON.stringify(node(id)))), edges: (D.edges || []).filter(e => ids.includes(e.from) && ids.includes(e.to)).map(e => ({...e}))};
+  toast('已复制 ' + ids.length + ' 个节点');
+}
+function pasteClip() {
+  if (!clip) return; push(); const map = {}; MULTI.clear();
+  clip.nodes.forEach(o => { const n = JSON.parse(JSON.stringify(o)); map[o.id] = n.id = uid(n.kind); n.x += 30; n.y += 30; D.nodes.push(n); MULTI.add(n.id); });
+  clip.edges.forEach(e => D.edges.push({...e, from: map[e.from], to: map[e.to]}));
+  clip = {nodes: clip.nodes.map(n => ({...n, x: n.x + 30, y: n.y + 30})), edges: clip.edges};
+  const first = [...MULTI][0]; MULTI.delete(first); sel = {t: 'node', id: first}; redrawAll();
+}
+async function del() {
+  if (!sel || MODE === 'view') return;
+  const ids = sel.t === 'node' ? selIds() : [], edges = (D.edges || []).filter(e => ids.includes(e.from) || ids.includes(e.to)).length;
+  if (ids.length > 2 && !(await ask(`删除 ${ids.length} 个节点${edges ? `和连着的 ${edges} 条线` : ''}？`))) return;
+  push(); const what = sel.t === 'node' ? (ids.length > 1 ? ids.length + ' 个节点' : '节点') : sel.t === 'edge' ? '连线' : sel.t === 'label' ? '文字' : '泳道';
+  if (sel.t === 'node') { const ids = selIds(); D.nodes = D.nodes.filter(n => !ids.includes(n.id)); D.edges = (D.edges || []).filter(e => !ids.includes(e.from) && !ids.includes(e.to)); }
+  else if (sel.t === 'edge') D.edges.splice(sel.id, 1);
+  else if (sel.t === 'label') D.labels = D.labels.filter(l => l.id !== sel.id);
+  else if (sel.t === 'lane') D.lanes = D.lanes.filter(l => l.id !== sel.id);
+  MULTI.clear(); select(null);
+  toast('已删除' + what, '撤销', () => restore(undo, redo));
+}
+
+// ---- properties -----------------------------------------------------------------------------------------------
+function field(label, get, set, type = 'text', opts) {
+  const id = 'f' + Math.random().toString(36).slice(2, 8);
+  let input;
+  if (['textarea', 'big', 'txt'].includes(type)) input = `<textarea id="${id}" class="${type}">${esc(get())}</textarea>`;
+  else if (type === 'select') input = `<select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(get() ?? '') === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  else if (type === 'check') input = `<input id="${id}" type="checkbox"${get() ? ' checked' : ''}>`;
+  else if (type === 'color') input = `<span class="colorf"><input id="${id}" type="color" value="${/^#[0-9a-f]{6}$/i.test(get() || '') ? get() : '#888888'}"><button type="button" data-clear="${id}">${get() ? '默认' : '（默认）'}</button></span>`;
+  else input = `<input id="${id}" type="${type}" value="${esc(get() ?? '')}">`;
+  setTimeout(() => { const el = $(id); if (!el) return; let pushed = false;
+    const on = () => { if (!pushed) { push(); pushed = true; }
+      const v = type === 'check' ? el.checked : type === 'number' ? (el.value === '' ? undefined : +el.value) : el.value; set(v); draw(); };
+    el.addEventListener(['select', 'check', 'color'].includes(type) ? 'change' : 'input', on); el.addEventListener('blur', () => pushed = false);
+    const c = document.querySelector(`[data-clear="${id}"]`); if (c) c.onclick = () => { push(); set(undefined); draw(); panelEdit(); }; });
+  return `<label>${label}${input}</label>`;
+}
+const laneOpts = (blank) => (blank ? [['', '（不属于泳道）']] : []).concat((D.lanes || []).map(l => [l.id, l.name || l.id]));
+function iconField(n) {
+  const a = n.icon && (D.assets || {})[n.icon];
+  setTimeout(() => { const b = $('icSet'), c = $('icClr');
+    if (b) b.onclick = () => { iconMode = 'assign'; showLib('icons'); toast('在左边点一个图标，就会设为它的图标'); };
+    if (c) c.onclick = () => { push(); delete n.icon; redrawAll(); }; });
+  return `<label>图标<span class="icp">${a ? `<span class="itile">${a.kind === 'svg' ? a.svg : `<img src="${INLINE[n.icon] || ''}">`}</span>` : '<span class="hintx">没有</span>'}
+    <button type="button" id="icSet">选图标…</button>${a ? '<button type="button" id="icClr">去掉</button>' : ''}</span></label>`;
+}
+function panelEdit() {
+  $('panel').hidden = true; const f = $('form'); f.hidden = false;
+  let h = '', title = '整张图';
+  const ids = selIds();
+  if (sel && sel.t === 'node' && ids.length > 1) {
+    title = `已选 ${ids.length} 个节点`;
+    h += '<p class="hintx">拖动其中任一个会一起移动；顶栏「排列」可对齐和等距分布；Ctrl+C / Ctrl+D 复制。</p>';
+    h += `<div class="acts"><button id="xDel">删除这些节点</button></div>`;
+  } else if (sel && sel.t === 'node' && node(sel.id)) {
+    const n = node(sel.id), k = n.kind || 'stop';
+    title = ({stop: '站点', end: '终点', box: '方框', shape: '形状', icon: '图标', image: '图片', note: '便签', group: '分组框'})[k] + '：' + (n.title || n.text || n.id);
+    if (k === 'stop' || k === 'end' || k === 'box' || k === 'group') h += field('标题', () => n.title, v => n.title = v);
+    if (k === 'stop' || k === 'end') {
+      h += `<div class="two">${field('类型', () => k, v => n.kind = v, 'select', [['stop', '站点'], ['end', '终点']])}${field('泳道', () => n.lane, v => n.lane = v, 'select', laneOpts())}${field('步骤号', () => n.step, v => n.step = v || undefined, 'number')}</div>`;
+      h += field('站点下的说明（换行用回车）', () => n.note || '', v => n.note = v, 'txt');
+      h += field('工具标签（逗号分隔）', () => (n.chips || []).join(', '), v => n.chips = v.split(/[,，]/).map(s => s.trim()).filter(Boolean));
+      h += iconField(n);
+    }
+    if (k === 'box') { h += field('方框内容（HTML：&lt;br&gt; 换行，&lt;em&gt; 强调，可放表格）', () => n.rows || '', v => n.rows = v, 'textarea');
+      h += field('泳道（决定颜色）', () => n.lane, v => n.lane = v, 'select', laneOpts(true)); h += iconField(n); }
+    if (k === 'shape') {
+      h += `<div class="two">${field('形状', () => n.shape || 'round', v => n.shape = v, 'select', Object.entries(SHAPE_NAMES))}${field('泳道（决定边线色）', () => n.lane, v => n.lane = v, 'select', laneOpts(true))}</div>`;
+      h += field('文字', () => n.text || '', v => n.text = v, 'txt');
+      h += `<div class="two">${field('填充', () => n.fill, v => n.fill = v, 'color')}${field('边线', () => n.stroke, v => n.stroke = v, 'color')}${field('文字颜色', () => n.color, v => n.color = v, 'color')}</div>`;
+      h += `<div class="two">${field('字号', () => n.size || 15, v => n.size = v, 'number')}${field('粗体', () => n.bold !== false, v => n.bold = v, 'check')}</div>`;
+      h += iconField(n);
+    }
+    if (k === 'icon') { h += field('图标下的说明', () => n.title || '', v => n.title = v); h += field('颜色', () => n.color, v => n.color = v, 'color'); }
+    if (k === 'image') { h += field('图片下的说明', () => n.title || '', v => n.title = v); h += field('显示方式', () => n.fit || 'contain', v => n.fit = v, 'select', [['contain', '完整显示'], ['cover', '铺满裁切']]); }
+    if (k === 'note') { h += field('便签文字', () => n.text || '', v => n.text = v, 'txt'); h += field('底色', () => n.fill, v => n.fill = v, 'color'); }
+    if (k === 'group') { h += field('边框颜色', () => n.color, v => n.color = v, 'color'); h += iconField(n); }
+    h += `<div class="two">${field('x', () => n.x, v => n.x = v ?? 0, 'number')}${field('y', () => n.y, v => n.y = v ?? 0, 'number')}
+          ${isArea(n) ? field('宽', () => n.w, v => n.w = Math.max(20, v || 20), 'number') + field('高', () => n.h, v => n.h = Math.max(20, v || 20), 'number') : ''}</div>`;
+    h += `<label>链接（文件、文件夹或网址；读者点开节点时显示）<span class="row">${field('', () => n.link || '', v => n.link = v || undefined).replace(/^<label>|<\/label>$/g, '')}${n.link ? '<button type="button" id="xLink">打开</button>' : ''}</span></label>`;
+    h += field('锁定位置（排版模式里也拖不动）', () => !!n.lock, v => { if (v) n.lock = true; else delete n.lock; }, 'check');
+    h += '<h4>点开后看到的内容</h4>';
+    h += field('一句话', () => n.one || '', v => n.one = v, 'txt');
+    (D.tabs || []).forEach(([key, name]) => h += field(name + '（HTML）', () => (n.detail || {})[key] || '', v => { n.detail = n.detail || {}; n.detail[key] = v; }, 'big'));
+    h += `<div class="acts"><button id="xPrev">看点开效果</button><button id="xFront">置于顶层</button><button id="xDel">删除</button></div>`;
+  } else if (sel && sel.t === 'edge' && D.edges[sel.id]) {
+    const e = D.edges[sel.id], nopts = D.nodes.map(n => [n.id, (n.title || n.text || n.kind) + '（' + n.id + '）']); title = '连线';
+    h += `<div class="two">${field('从', () => e.from, v => e.from = v, 'select', nopts)}${field('到', () => e.to, v => e.to = v, 'select', nopts)}</div>`;
+    h += `<div class="two">${field('样式', () => e.style || 'main', v => e.style = v, 'select', [['main', '主线'], ['loop', '回路（红）'], ['dash', '虚线']])}
+          ${field('走向', () => e.route || 'curve', v => e.route = v === 'curve' ? undefined : v, 'select', [['curve', '曲线'], ['elbow', '直角转弯']])}
+          ${field('箭头', () => e.arrow ?? ((e.style || 'main') !== 'main'), v => e.arrow = v, 'check')}</div>`;
+    h += field('文字', () => e.label || '', v => e.label = v || undefined);
+    h += `<div class="two">${field('回路拐弯的高度 y', () => e.bend, v => e.bend = v, 'number')}${field('起点横向偏移', () => e.out, v => e.out = v, 'number')}</div>`;
+    h += field('颜色', () => e.color, v => e.color = v, 'color');
+    h += `<p class="hintx">拖中间的圆点加拐点，拖方块移动拐点，双击方块删除拐点。${(e.via || []).length ? `现有 ${e.via.length} 个拐点。` : ''}</p>`;
+    h += `<div class="acts"><button id="xRev">反向</button>${(e.via || []).length ? '<button id="xVia">清除拐点</button>' : ''}<button id="xDel">删除这条线</button></div>`;
+  } else if (sel && sel.t === 'label' && (D.labels || []).find(l => l.id === sel.id)) {
+    const l = D.labels.find(l => l.id === sel.id); title = '文字';
+    h += field('内容', () => l.text, v => l.text = v);
+    h += `<div class="two">${field('样式', () => l.style || 'note', v => l.style = v, 'select', [['plain', '正文'], ['note', '灰色说明'], ['alert', '红色强调']])}
+          ${field('字号', () => l.size, v => l.size = v, 'number')}${field('粗体', () => l.bold, v => l.bold = v, 'check')}</div>`;
+    h += `<div class="two">${field('颜色', () => l.color, v => l.color = v, 'color')}${field('x', () => l.x, v => l.x = v ?? 0, 'number')}${field('y', () => l.y, v => l.y = v ?? 0, 'number')}</div>`;
+    h += `<div class="acts"><button id="xDel">删除</button></div>`;
+  } else if (sel && sel.t === 'lane' && (D.lanes || []).find(l => l.id === sel.id)) {
+    const l = D.lanes.find(l => l.id === sel.id); title = '泳道：' + l.name;
+    h += `<div class="two">${field('名称', () => l.name, v => l.name = v)}${field('角色', () => l.role || '', v => l.role = v)}</div>`;
+    h += `<div class="two">${field('颜色', () => l.color, v => l.color = v || '#6B7A8F', 'color')}${field('上边 y', () => l.y, v => l.y = v ?? 0, 'number')}${field('高度', () => l.h, v => l.h = v || 80, 'number')}</div>`;
+    h += '<div class="acts">' + D.lanes.map(x => `<button data-pick="${esc(x.id)}"${x.id === l.id ? ' class="on"' : ''}>${esc(x.name)}</button>`).join('') + '<button id="xLane">＋泳道</button><button id="xDel">删除这条泳道</button></div>';
+  } else {
+    h += field('标题', () => D.title, v => { D.title = v; $('docTitle').value = v; });
+    h += field('副标题', () => D.subtitle || '', v => D.subtitle = v, 'txt');
+    h += `<div class="two">${field('画布宽', () => size()[0], v => D.size = [v || 800, size()[1]], 'number')}${field('画布高', () => size()[1], v => D.size = [size()[0], v || 400], 'number')}</div>`;
+    h += field('细节的标签页（每行：键=名称）', () => (D.tabs || []).map(t => t.join('=')).join('\n'),
+               v => D.tabs = v.split('\n').map(s => s.split('=').map(x => x.trim())).filter(t => t[0] && t[1]), 'textarea');
+    h += field('图例（每行：main|loop|dash=文字）', () => (D.legend || []).map(x => x.style + '=' + x.text).join('\n'),
+               v => D.legend = v.split('\n').map(s => { const [a, ...b] = s.split('='); return {style: a.trim(), text: b.join('=').trim()}; }).filter(x => x.text), 'textarea');
+    h += '<h4>泳道</h4><div class="acts">' + (D.lanes || []).map(l => `<button data-pick="${esc(l.id)}">${esc(l.name)}</button>`).join('') + '<button id="xLane">＋泳道</button></div>';
+    h += `<h4>文件</h4><p class="hintx" style="word-break:break-all">${esc(META.path || '')}<br>网页：${esc(META.html || '')}</p>`;
+    if ((D._warn || []).length) h += '<h4>上次保存的提醒</h4><ul class="hintx">' + D._warn.map(w => `<li>${esc(w)}</li>`).join('') + '</ul>';
+  }
+  f.innerHTML = `<h3>${esc(title)}</h3>${h}`;
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on('xDel', del);
+  on('xPrev', () => { setEditing(false); });
+  on('xFront', () => act('front'));
+  on('xLink', () => openLink(node(sel.id).link));
+  on('xVia', () => { push(); delete D.edges[sel.id].via; redrawAll(); });
+  on('xRev', () => { push(); const e = D.edges[sel.id]; [e.from, e.to] = [e.to, e.from]; redrawAll(); });
+  on('xLane', () => { push(); const last = (D.lanes || []).slice(-1)[0], y = last ? last.y + last.h + 16 : 16;
+    const l = {id: 'lane' + Date.now().toString(36), name: '新泳道', role: '', color: '#6B5B95', y, h: 180}; (D.lanes = D.lanes || []).push(l);
+    if (y + 196 > size()[1]) D.size = [size()[0], y + 196]; select('lane', l.id); });
+  f.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => select('lane', b.dataset.pick));
+  status();
+}
+function status() {
+  $('sInfo').textContent = `${(D.nodes || []).length} 个节点 · ${(D.edges || []).length} 条连线 · ${Object.keys(D.assets || {}).length} 个素材 · 画布 ${size().join(' × ')}`;
+  const ids = selIds(); $('sSel').textContent = ids.length > 1 ? `已选 ${ids.length} 个` : sel ? '已选：' + (sel.t === 'node' ? (node(sel.id) || {}).title || sel.id : sel.t) : '';
+}
+function setEditing(v) { editing = v; $('bPreview').classList.toggle('on', !v); if (v) panelEdit(); else { $('form').hidden = true; if (!panelView()) { $('panel').hidden = false; $('panel').innerHTML = '<div class="pb"><p class="hintx">预览：点有细节的节点看读者看到的内容。再点「预览」回到编辑。</p></div>'; } } }
+function select(t, id) { sel = t ? {t, id} : null; if (!t || t !== 'node') MULTI.clear(); draw(); editing ? panelEdit() : setEditing(false); }
+function redrawAll() { draw(); editing ? panelEdit() : setEditing(false); }
+let presBack = false;
+var afterClose = () => { if (presBack) { presBack = false; setEditing(true); return; } editing ? panelEdit() : setEditing(false); };
+function openLink(link) { api('/hub/flow/open_link', {id: FLOW_ID, link}).then(r => { if (r.error) toast(r.error); }); }
+
+// ---- handles drawn over the canvas: connection dots, bend points of the selected line -----------------------
+function afterDraw() {
+  if (!EDIT || !editing) return;
+  const cv = $('cv');
+  cv.querySelectorAll('[data-node]').forEach(el => {
+    if (!el.querySelector('.ch')) el.insertAdjacentHTML('beforeend', `<span class="ch" data-ch="${el.dataset.node}" title="拖到另一个节点上连线"></span>`);
+    if ((node(el.dataset.node) || {}).lock) el.insertAdjacentHTML('beforeend', '<svg class="lockb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>');
+  });
+  if (sel && sel.t === 'edge' && D.edges[sel.id]) {
+    const e = D.edges[sel.id], g = geom(e); if (!g) return;
+    const pts = g.pts || null, add = [];
+    if (pts) {
+      (e.via || []).forEach((p, i) => cv.insertAdjacentHTML('beforeend', `<div class="wp" data-wp="${i}" style="left:${p[0]}px;top:${p[1]}px" title="拖动移动，双击删除"></div>`));
+      for (let i = 0; i < pts.length - 1; i++) add.push([(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2, i]);
+    } else add.push([g.lab[0], g.lab[1] + 10, 0]);
+    add.forEach(([x, y, i]) => cv.insertAdjacentHTML('beforeend', `<div class="wp add" data-wpi="${i}" style="left:${x}px;top:${y}px" title="拖动加一个拐点"></div>`));
+  }
+}
+
+// ---- export: PNG (3x), SVG, PDF, written next to the flow file ---------------------------------------------
+async function exportAs(fmt) {
+  const opt = {overview: mode === 'over', white: true};
+  veil(true, '正在导出 ' + fmt.toUpperCase() + '…');
+  let body = {id: FLOW_ID, fmt, overview: opt.overview};
+  try {
+    if (fmt === 'png') body.b64 = (await exportPNG(opt, 3)).split(',')[1];
+    else body.svg = exportSVG(opt);
+  } catch (err) { veil(false); toast('导出失败：' + err); return; }
+  const r = await api('/hub/flow/export', body); veil(false);
+  toast(r.error ? '导出失败：' + r.error : '已导出 ' + r.path);
+}
+
+// ---- autosave: a draft beside the flow file every minute while there are unsaved changes ---------------------
+setInterval(() => { if (dirty) api('/hub/flow/draft', {id: FLOW_ID, data: D}); }, 60000);
+$('draftDrop').onclick = () => { $('draftBar').hidden = true; api('/hub/flow/draft', {id: FLOW_ID, drop: true}); };
+
+// ---- saving ---------------------------------------------------------------------------------------------------
+async function save() {
+  const r = await api('/hub/flow/save', {id: FLOW_ID, data: D});
+  if (!r.ok) { toast('没保存：' + (r.error || '未知错误')); return false; }
+  dirty = false; const s = $('est'); s.textContent = '已保存，网页已更新'; s.classList.remove('dirty'); showMtime(r.mtime);
+  D._warn = r.warn || []; toast('已保存' + (D._warn.length ? '（' + D._warn.length + ' 条提醒，见「整张图设置」）' : ''));
+  return true;
+}
+$('bSave').onclick = save;
+$('bPreview').onclick = () => setMode(MODE === 'view' ? 'content' : 'view');
+$('modes').querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('bOpenHtml').onclick = async () => { if (dirty && !(await save())) return; api('/hub/flow/open_html', {id: FLOW_ID}); };
+$('docTitle').oninput = e => { if (!$('docTitle')._p) { push(); $('docTitle')._p = 1; } D.title = e.target.value; document.title = D.title + ' · 流程图工作台'; };
+$('docTitle').onblur = () => $('docTitle')._p = 0;
+
+// ---- canvas interaction ---------------------------------------------------------------------------------------
+let drag = null;
+$('cv').addEventListener('pointerdown', ev => {
+  if (ev.button !== 0) return;
+  const t = ev.target, rz = t.closest('[data-rz]'), nb = t.closest('[data-node]'), lb = t.closest('[data-label]'), hit = t.closest('[data-edge]'), ln = t.closest('.ln');
+  const p = toCanvas(ev);
+  if (!editing || MODE === 'view') { if (nb) { sel = {t: 'node', id: nb.dataset.node}; draw(); setEditing(false); } return; }
+  if (MODE === 'content') {                        // select only: nothing moves in this mode
+    if (nb) { const id = nb.dataset.node;
+      if (ev.shiftKey && sel && sel.t === 'node' && sel.id !== id) { MULTI.has(id) ? MULTI.delete(id) : MULTI.add(id); draw(); panelEdit(); }
+      else select('node', id); return; }
+    if (lb) return select('label', lb.dataset.label);
+    if (hit) return select('edge', +hit.dataset.edge);
+    if (ln) return select('lane', ln.dataset.lane);
+    if (sel) select(null); return;
+  }
+  if (MODE === 'connect' && nb && !t.closest('[data-ch]')) { connecting = true; }
+  const chd = t.closest('[data-ch]'), wp = t.closest('[data-wp]'), wpi = t.closest('[data-wpi]');
+  if (chd) { drag = {kind: 'link', from: chd.dataset.ch, p}; ev.preventDefault(); ev.stopPropagation(); return; }
+  if (wp || wpi) {
+    const e = D.edges[sel.id]; push();
+    if (wpi) { e.via = e.via || []; e.via.splice(+wpi.dataset.wpi, 0, p.map(snap)); }
+    drag = {kind: 'wp', e, i: wp ? +wp.dataset.wp : +wpi.dataset.wpi, pushed: true, p}; ev.preventDefault(); return;
+  }
+  if (connecting && nb) {
+    if (!connectFrom) { connectFrom = nb.dataset.node; toast('起点：' + (node(connectFrom).title || connectFrom) + '，再点终点'); return; }
+    if (nb.dataset.node !== connectFrom) { push(); (D.edges = D.edges || []).push({from: connectFrom, to: nb.dataset.node, style: 'main'});
+      connectFrom = null; select('edge', D.edges.length - 1); toast('已连线；接着点下一对，或换模式'); }
+    return;
+  }
+  if (rz) { const n = node(rz.dataset.rz); drag = {kind: 'rz', n, p, w: n.w, h: n.h, pushed: false}; ev.preventDefault(); return; }
+  if (nb) {
+    const id = nb.dataset.node;
+    if (ev.shiftKey) { if (sel && sel.t === 'node' && sel.id !== id) { if (MULTI.has(id)) MULTI.delete(id); else MULTI.add(id); }
+      else if (!sel || sel.t !== 'node') sel = {t: 'node', id}; draw(); panelEdit(); return; }
+    if (!selIds().includes(id)) { MULTI.clear(); sel = {t: 'node', id}; draw(); panelEdit(); }
+    const movable = selIds().map(node).filter(o => !o.lock);
+    if (!movable.length) { toast('位置已锁定；在右边取消「锁定位置」才能拖动'); return; }
+    drag = {kind: 'mv', items: movable.map(o => ({o, x: o.x, y: o.y})), p, pushed: false}; ev.preventDefault(); return;
+  }
+  if (lb) { const l = D.labels.find(x => x.id === lb.dataset.label); if (!sel || sel.id !== l.id) select('label', l.id);
+    drag = {kind: 'mv', items: [{o: l, x: l.x, y: l.y}], p, pushed: false}; ev.preventDefault(); return; }
+  if (hit) return select('edge', +hit.dataset.edge);
+  if (ln) return select('lane', ln.dataset.lane);
+  drag = {kind: 'marq', p, add: ev.shiftKey}; ev.preventDefault();
+});
+document.addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const p = toCanvas(ev), dx = p[0] - drag.p[0], dy = p[1] - drag.p[1];
+  if (drag.kind === 'marq') {
+    if (!drag.el) { if (Math.hypot(dx, dy) < 4) return; drag.el = document.createElement('div'); drag.el.className = 'marq'; $('cv').appendChild(drag.el); }
+    Object.assign(drag.el.style, {left: Math.min(p[0], drag.p[0]) + 'px', top: Math.min(p[1], drag.p[1]) + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px'}); return;
+  }
+  if (drag.kind === 'link') {
+    let svg = $('cv').querySelector('svg.tmpline');
+    if (!svg) { $('cv').insertAdjacentHTML('beforeend', '<svg class="tmpline"><path stroke="var(--focus)" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/></svg>'); svg = $('cv').querySelector('svg.tmpline'); }
+    const [x0, y0] = center(node(drag.from)); svg.firstChild.setAttribute('d', `M${x0} ${y0} L${p[0]} ${p[1]}`); return;
+  }
+  if (drag.kind === 'wp') { drag.e.via[drag.i] = [snap(p[0]), snap(p[1])]; draw(); return; }
+  if (!drag.pushed) { if (Math.hypot(dx, dy) * scale < 6) return; push(); drag.pushed = true; }   // a shaky click is not a drag
+  if (drag.kind === 'rz') { drag.n.w = Math.max(24, snap(drag.w + dx)); drag.n.h = Math.max(24, snap(drag.h + dy)); }
+  else drag.items.forEach(it => { it.o.x = snap(it.x + dx); it.o.y = snap(it.y + dy); });
+  draw();
+});
+document.addEventListener('pointerup', ev => {
+  if (drag && drag.kind === 'link') {
+    const tl = $('cv').querySelector('svg.tmpline'); if (tl) tl.remove();
+    const el = document.elementFromPoint(ev.clientX, ev.clientY), nb = el && el.closest('[data-node]'), from = drag.from; drag = null;
+    if (nb && nb.dataset.node !== from) { push(); (D.edges = D.edges || []).push({from, to: nb.dataset.node, style: 'main'}); select('edge', D.edges.length - 1); toast('已连线；样式在右边改'); }
+    return;
+  }
+  if (drag && drag.kind === 'wp') { drag = null; panelEdit(); return; }
+  if (drag && drag.kind === 'marq') {
+    if (drag.el) { const p = toCanvas(ev), x0 = Math.min(p[0], drag.p[0]), x1 = Math.max(p[0], drag.p[0]), y0 = Math.min(p[1], drag.p[1]), y1 = Math.max(p[1], drag.p[1]);
+      const hits = (D.nodes || []).filter(n => { const [cx, cy] = center(n); return cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1; }).map(n => n.id);
+      if (!drag.add) MULTI.clear();
+      if (hits.length) { if (!sel || sel.t !== 'node' || !drag.add) sel = {t: 'node', id: hits[0]}; hits.forEach(h => { if (h !== sel.id) MULTI.add(h); }); }
+      else if (!drag.add) sel = null;
+      drag = null; draw(); panelEdit(); return; }
+    drag = null; if (sel) select(null); return;
+  }
+  if (drag && drag.pushed) panelEdit();
+  drag = null;
+});
+function editInline(n) {
+  const el = $('cv').querySelector(`[data-node="${CSS.escape(n.id)}"]`); if (!el) return;
+  const key = n.kind === 'shape' || n.kind === 'note' ? 'text' : 'title';
+  const r = el.getBoundingClientRect(), cr = $('cv').getBoundingClientRect();
+  const box = document.createElement(key === 'text' ? 'textarea' : 'input'); box.className = 'inl'; box.value = n[key] || '';
+  const x = (r.left - cr.left) / scale + (isArea(n) ? 0 : -70), y = (r.top - cr.top) / scale + (isArea(n) ? 0 : -48);
+  Object.assign(box.style, {left: x + 'px', top: y + 'px', width: (isArea(n) ? Math.max(160, n.w) : 160) + 'px'});
+  $('cv').appendChild(box); box.focus(); box.select();
+  let done = false;
+  const finish = ok => { if (done) return; done = true; if (ok && box.value !== (n[key] || '')) { push(); n[key] = box.value; } box.remove(); redrawAll(); };
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && !(key === 'text' && e.shiftKey)) { e.preventDefault(); finish(true); } if (e.key === 'Escape') finish(false); e.stopPropagation(); });
+  box.addEventListener('blur', () => finish(true));
+}
+$('cv').addEventListener('dblclick', ev => {
+  const nbd = ev.target.closest('[data-node]');
+  if (nbd && (MODE === 'content' || MODE === 'layout') && !ev.target.closest('[data-wp]')) { const n = node(nbd.dataset.node); if (n && !['icon', 'image'].includes(n.kind)) return editInline(n); }
+  if (MODE !== 'layout') return;
+  const wp = ev.target.closest('[data-wp]');
+  if (wp && sel && sel.t === 'edge') { push(); const e = D.edges[sel.id]; e.via.splice(+wp.dataset.wp, 1); if (!e.via.length) delete e.via; redrawAll(); return; }
+  if (editing && !ev.target.closest('[data-node],[data-label],.ln')) addNode('stop', toCanvas(ev).map(snap)); });
+// drop from the library or from the file system
+$('stage').addEventListener('dragover', ev => { ev.preventDefault(); $('mid').classList.add('dropping'); });
+$('stage').addEventListener('dragleave', () => $('mid').classList.remove('dropping'));
+$('stage').addEventListener('drop', ev => {
+  ev.preventDefault(); $('mid').classList.remove('dropping');
+  const at = toCanvas(ev).map(snap), item = ev.dataTransfer.getData('text/flow-item'), ic = ev.dataTransfer.getData('text/flow-ic');
+  if (item) return addNode(item, at);
+  if (ic) { const m = iconMode; iconMode = 'insert'; useIcon(icSvg(IC[ic]), ic, at); iconMode = m; return; }
+  const files = [...(ev.dataTransfer.files || [])].filter(f => /^image\//.test(f.type) || /\.svg$/i.test(f.name));
+  if (files.length) uploadFiles(files, at);
+});
+document.addEventListener('paste', ev => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const files = [...(ev.clipboardData.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (files.length) { ev.preventDefault(); uploadFiles(files); }
+  else if (clip) { ev.preventDefault(); pasteClip(); }
+});
+document.addEventListener('keydown', ev => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName), mod = ev.ctrlKey || ev.metaKey, k = ev.key.toLowerCase();
+  if (mod && k === 's') { ev.preventDefault(); save(); return; }
+  if (typing) return;
+  if (mod && k === 'z') { ev.preventDefault(); restore(undo, redo); }
+  else if (mod && k === 'y') { ev.preventDefault(); restore(redo, undo); }
+  else if (mod && k === 'c') { ev.preventDefault(); copySel(); }
+  else if (mod && k === 'd') { ev.preventDefault(); copySel(); pasteClip(); }
+  else if (mod && k === 'e') { ev.preventDefault(); exportAs('png'); }
+  else if (!mod && (ev.key === '?' || ev.key === 'F1')) { ev.preventDefault(); fbGuide(true); }
+  else if (!mod && k === 'p') { act('present'); }
+  else if (!mod && k === 'f') { act('zfit'); }
+  else if (!mod && k === 'g') { act('grid'); }
+  else if (!mod && k === 'l') { act('libtoggle'); }
+  else if (!mod && k === 't') { fbNextTheme(); }
+  else if (mod && k === 'a') { ev.preventDefault(); const ids = (D.nodes || []).map(n => n.id); if (ids.length) { sel = {t: 'node', id: ids[0]}; MULTI = new Set(ids.slice(1)); draw(); panelEdit(); } }
+  else if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); del(); }
+  else if (['1', '2', '3', '4'].includes(ev.key) && !mod) setMode(['view', 'content', 'layout', 'connect'][+ev.key - 1]);
+  else if (ev.key === 'Escape') { if (MODE === 'connect' && connectFrom) { connectFrom = null; toast('已取消这次连线'); } else select(null); }
+  else if (ev.key.startsWith('Arrow') && sel && (sel.t === 'node' || sel.t === 'label') && MODE === 'layout') {
+    ev.preventDefault(); push(); const s = ev.shiftKey ? 10 : 1;
+    const os = sel.t === 'node' ? selIds().map(node) : [D.labels.find(l => l.id === sel.id)];
+    os.forEach(o => { if (ev.key === 'ArrowLeft') o.x -= s; if (ev.key === 'ArrowRight') o.x += s; if (ev.key === 'ArrowUp') o.y -= s; if (ev.key === 'ArrowDown') o.y += s; });
+    draw();
+  }
+});
+
+// ---- day / night: one setting for every Figure-Best page (fb.theme: system, light, dark) --------------------------
+const FB_THEMES = ["system", "light", "dark"], FB_TN = {system: "跟随系统", light: "日间", dark: "夜间"};
+let fbTheme = (() => { try { return localStorage.getItem("fb.theme") || localStorage.getItem("figure-best-editor-theme") || "system"; } catch (e) { return "system"; } })();
+function fbApplyTheme() {
+  if (fbTheme === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = fbTheme;
+  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.textContent = (fbTheme === "dark" ? "☾ " : fbTheme === "light" ? "☀ " : "◐ ") + FB_TN[fbTheme]; b.title = "切换日间 / 夜间 / 跟随系统（快捷键 T）"; });
+}
+function fbNextTheme() { fbTheme = FB_THEMES[(FB_THEMES.indexOf(fbTheme) + 1) % 3]; try { localStorage.setItem("fb.theme", fbTheme); } catch (e) {} fbApplyTheme(); }
+addEventListener("storage", e => { if (e.key === "fb.theme") { fbTheme = e.newValue || "system"; fbApplyTheme(); } });
+
+// ---- help: a short guide the first time, and every shortcut; ? or F1 opens it again --------------------------------
+function fbGuide(force) {
+  let seen = false; try { seen = localStorage.getItem("fb.guide.studio") === "1"; } catch (e) {}
+  if (seen && !force) return;
+  let g = document.getElementById("fbGuide");
+  if (!g) { g = document.createElement("div"); g.id = "fbGuide"; g.className = "fbguide"; document.body.appendChild(g); }
+  const steps = ["顶部选<b>模式</b>：浏览只看；内容只改字和属性，节点拖不动；排版才能拖动和改大小；连线从节点边上的点拖到另一个节点。", "左边<b>素材栏</b>：形状、图标（内置、在线搜索、AI 画）、图片、论文图。点一下放到中间，或拖到想放的位置。", "右边<b>属性</b>：选中什么就改什么，包括读者点开节点时看到的一句话和三个标签页。", "<b>保存</b>（Ctrl+S）同时更新网页；「演示」逐步讲解；「导出」出 PNG、SVG、PDF。没保存的改动每分钟自动存草稿。"], keys = [["1 / 2 / 3 / 4", "浏览 / 内容 / 排版 / 连线 模式"], ["Ctrl+S", "保存（同时更新网页）"], ["Ctrl+Z / Ctrl+Y", "撤销 / 重做"], ["Ctrl+C / Ctrl+V / Ctrl+D", "复制 / 粘贴 / 再制"], ["Ctrl+A", "全选"], ["Delete", "删除（可撤销）"], ["方向键 / Shift+方向键", "微移 1 / 10 像素（排版模式）"], ["双击节点", "直接改标题（内容、排版模式）"], ["P", "演示：←/→ 翻页，Esc 退出"], ["Ctrl+E", "导出 PNG"], ["F", "适应窗口"], ["G / L", "网格 / 素材栏 开关"], ["T", "日间 / 夜间 / 跟随系统"], ["? 或 F1", "这张指引"], ["Esc", "取消选择、取消连线"]];
+  g.innerHTML = `<div class="gcard" role="dialog" aria-label="使用指引"><h2>流程图工作台怎么用</h2><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol>
+    <h3 style="margin:4px 0 0;font-size:15px">快捷键</h3><table>${keys.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <div class="gfoot"><label><input type="checkbox" id="fbGuideOff" ${seen ? "checked" : ""}>下次不再自动显示</label><button id="fbGuideOk">开始使用</button></div></div>`;
+  g.hidden = false;
+  const close = () => { try { localStorage.setItem("fb.guide.studio", document.getElementById("fbGuideOff").checked ? "1" : "0"); } catch (e) {} g.hidden = true; };
+  document.getElementById("fbGuideOff").checked = true;
+  document.getElementById("fbGuideOk").onclick = close; document.getElementById("fbGuideOk").focus();
+  g.onclick = e => { if (e.target === g) close(); };
+  g.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+}
+
+$('bTheme').onclick = fbNextTheme; $('bHelp').onclick = () => fbGuide(true); fbApplyTheme();
+function showMtime(t) { $('mtime').textContent = t ? '最近修改 ' + t : ''; }
+$('stage').addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); userZoomed = true; setScale(scale * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); } }, {passive: false});
+addEventListener('resize', fitIfNeeded);
+addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+const beat = () => navigator.sendBeacon('/hub/beat');                  // keeps Figure-Best running while this window is open
+beat(); setInterval(beat, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
+
+// ---- start ----------------------------------------------------------------------------------------------------
+(async () => {
+  document.body.classList.add('edit'); $('cv').parentElement.parentElement.classList.add('edit');
+  const r = await api('/hub/flow/data?id=' + encodeURIComponent(FLOW_ID));
+  if (r.error) { $('est').textContent = r.error; toast(r.error); return; }
+  D = r.data; INLINE = r.inline || {}; META = r;
+  D.nodes = D.nodes || []; D.edges = D.edges || []; D.assets = D.assets || {};
+  tab = (D.tabs && D.tabs[0] || ['tools'])[0];
+  $('docTitle').value = D.title || ''; document.title = (D.title || '流程图') + ' · 流程图工作台';
+  $('est').textContent = '已打开 ' + (r.stem || ''); showMtime(r.mtime); setTimeout(() => fbGuide(false), 500);
+  if (r.draft) {
+    $('draftText').textContent = `有一份没保存的草稿（${r.draft.time}），比文件新。`; $('draftBar').hidden = false;
+    $('draftUse').onclick = () => { push(); D = r.draft.data; $('draftBar').hidden = true; redrawAll(); toast('已恢复草稿，记得保存'); };
+  }
+  renderRibbon(); renderLib(); draw(); panelEdit(); fit(); MODE = ''; setMode('content');
+})();
+</script>
+</body></html>

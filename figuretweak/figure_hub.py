@@ -1,4 +1,4 @@
-"""FigureTweak (论文调图) start page: pick a paper (and a version of it), then edit its figures in the browser.
+"""Figure-Best start page: pick a paper (and a version of it), then edit its figures in the browser.
 
 Scans the folders in the paper registry (see registry()) plus any added from the page for figures saved through
 tweak.apply (*.tweak_keys.json), groups them by paper -- a git repository, whose worktrees are its versions -- and
@@ -6,7 +6,7 @@ serves a start page with thumbnails. Choosing a figure opens figure_tweak.html, 
 with a paper switcher added to its header. Edits, renders and the consistency check are figure_tweak.py's own.
 A folder whose figures are not editable yet is onboarded from the page (onboard.py).
 
-    FigureTweak.exe [folder] [--figure <stem or label>] [--port 8766] [--no-window]
+    Figure-Best.exe [folder] [--figure <stem or label>] [--port 8766] [--no-window]
     pythonw figure_hub.py [folder | --paper <folder>] ...
     dropping a folder on the exe or its shortcut opens that paper, or offers to onboard it
 
@@ -29,9 +29,12 @@ HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))     
 sys.path.insert(0, HERE)
 import chart_templates as ct  # noqa: E402
 import figure_tweak as ft  # noqa: E402
+import flow  # noqa: E402
+import flow_assets as fa  # noqa: E402
+import figure_types as fty  # noqa: E402
 import onboard  # noqa: E402
 
-__version__ = "1.7.0"
+__version__ = "2.0.0"
 STATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "figure_hub")
 # The paper registry: folders to scan and display names. The first that exists wins: the user's own file, a
 # figure-studio skill's projects/figure_papers.json next to this folder, then the default shipped with the program.
@@ -41,7 +44,7 @@ REGISTRIES = [os.path.join(STATE_DIR, "papers.json"),
 CONFIG = os.path.join(STATE_DIR, "config.json")          # added folders, last figure opened, preferred browser
 CACHE = os.path.join(STATE_DIR, "scan.json")             # last scan, shown at once while a new one runs
 THUMBS = os.path.join(STATE_DIR, "thumbs")
-CACHE_VERSION = 2                                        # bump when the scan's record of a figure changes
+CACHE_VERSION = 4                                        # bump when the scan's record of a figure changes
 PRUNE = {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages", "ml_env", "Lib", ".cache",
          ".ipynb_checkpoints", "$RECYCLE.BIN"}
 MAX_DEPTH = 7
@@ -148,7 +151,7 @@ def figgy(name):
 
 
 def walk_keys(folders):
-    """Every *.tweak_keys.json under folders. Inside a repository only paths with a figure-ish folder (figures/,
+    """Every *.tweak_keys.json and *.flow.json under folders. Inside a repository only paths with a figure-ish folder (figures/,
     figures_composite/, fig3/ ...) are followed past two levels: a paper's provenance and data trees are large."""
     hits = []
     for root in folders:
@@ -165,7 +168,7 @@ def walk_keys(folders):
                 ds[:] = []
             keep = []
             for x in ds:
-                if x in PRUNE or x.startswith(".") or x.endswith("_env"):
+                if x in PRUNE or x.startswith(".") or x.endswith("_env") or "cache" in x.lower():
                     continue
                 s = seen or figgy(x)
                 if top and not s and os.path.join(d, x).count(os.sep) - top.count(os.sep) >= 3:
@@ -173,7 +176,7 @@ def walk_keys(folders):
                 keep.append(x)
                 tops[os.path.join(d, x)] = (top, s)
             ds[:] = keep
-            hits += [(root, os.path.join(d, f)) for f in fs if f.endswith(".tweak_keys.json")]
+            hits += [(root, os.path.join(d, f)) for f in fs if f.endswith(".tweak_keys.json") or f.endswith(flow.SUFFIX)]
     return hits
 
 
@@ -219,8 +222,11 @@ def scan(folders):
             gi = (top, top, "")
         top, main, branch = gi
         p = papers.setdefault(norm(main), {"main": disp(main), "versions": {}})
-        v = p["versions"].setdefault(norm(top), {"top": disp(top), "branch": branch, "roots": set()})
-        v["roots"].add(disp(figure_root(kd, top)))
+        v = p["versions"].setdefault(norm(top), {"top": disp(top), "branch": branch, "roots": set(), "flows": set()})
+        if kp.endswith(flow.SUFFIX):
+            v["flows"].add(disp(kp))
+        else:
+            v["roots"].add(disp(figure_root(kd, top)))
     out = []
     for key, p in papers.items():
         meta = names.get(key, {})
@@ -231,12 +237,21 @@ def scan(folders):
                 stem = ft.stem_of(keys)
                 png = os.path.join(os.path.dirname(keys), stem + ".png")
                 mt = max(os.path.getmtime(x) for x in (keys, png) if os.path.exists(x))
+                ft_ = fty.classify(keys)
                 figs.append(dict(id=hid(keys), fid=fid, stem=stem, label=label, keys=disp(keys), mtime=mt,
-                                 edits=n_tweaks(keys, stem)))
-            if figs:
+                                 edits=n_tweaks(keys, stem), ftype=ft_["type"], panels=ft_["panels"], guess=ft_["guess"]))
+            flows = []
+            for fp in sorted(v["flows"]):
+                try:
+                    title = flow.load(fp).get("title") or flow.flow_stem(fp)
+                except (OSError, ValueError):
+                    continue
+                flows.append(dict(id=hid(fp), stem=flow.flow_stem(fp), title=title, path=fp,
+                                  mtime=os.path.getmtime(fp)))
+            if figs or flows:
                 vers.append(dict(id=hid(v["top"]), top=v["top"], name=os.path.basename(v["top"]), branch=v["branch"],
-                                 roots=sorted(v["roots"]), figs=figs, mtime=max(f["mtime"] for f in figs),
-                                 main=norm(v["top"]) == key))
+                                 roots=sorted(v["roots"]), figs=figs, flows=flows,
+                                 mtime=max(f["mtime"] for f in figs + flows), main=norm(v["top"]) == key))
         if vers:
             vers.sort(key=lambda v: -v["mtime"])
             out.append(dict(id=hid(p["main"]), main=p["main"], name=meta.get("name") or paper_name(p["main"]),
@@ -247,19 +262,23 @@ def scan(folders):
 
 # ---- server state ------------------------------------------------------------------------------------------------
 def index(st, papers):
-    vermap, figmap = {}, {}
+    vermap, figmap, flowmap = {}, {}, {}
     for p in papers:
         for v in p["versions"]:
             vermap[v["id"]] = dict(v, paper=p["name"], paper_id=p["id"])
             for f in v["figs"]:
                 figmap[f["id"]] = (f["fid"], f["keys"], v["id"])
-    return vermap, figmap
+            for f in v.get("flows", []):
+                flowmap[f["id"]] = f["path"]
+    return vermap, figmap, flowmap
 
 
 def set_papers(st, papers, scan_time):
-    vermap, figmap = index(st, papers)
+    vermap, figmap, flowmap = index(st, papers)
     with st["hub"]:
         st["papers"], st["vermap"], st["figmap"], st["scan_time"] = papers, vermap, figmap, scan_time
+        st["flowmap"] = flowmap
+        st["flowver"] = {f["id"]: v["id"] for p in papers for v in p["versions"] for f in v.get("flows", [])}
 
 
 def rescan(st):
@@ -515,6 +534,55 @@ def make_handler(st):
                 tid = os.path.basename((q.get("id") or [""])[0])
                 return self.send(json.dumps(dict(ct.parse_table(ct.sample(tid)), name="示例数据（%s）" % tid),
                                             ensure_ascii=False))
+            if u.path == "/flow":                       # the flowchart studio for one <stem>.flow.json
+                fp = st.get("flowmap", {}).get((q.get("id") or [""])[0])
+                if not fp or not os.path.exists(fp):
+                    return self.redirect("/")
+                return self.send(flow.studio(q["id"][0]), "text/html; charset=utf-8")
+            if u.path in ("/hub/flow/core.js", "/hub/flow/core.css"):
+                name = "flow_core." + u.path.rsplit(".", 1)[1]
+                return self.send(open(os.path.join(HERE, name), encoding="utf-8").read(),
+                                 ("text/javascript" if name.endswith("js") else "text/css") + "; charset=utf-8")
+            if u.path == "/hub/flow/data":
+                fid = (q.get("id") or [""])[0]
+                fp = st.get("flowmap", {}).get(fid)
+                if not fp or not os.path.exists(fp):
+                    return self.send(json.dumps({"error": "找不到这个流程图，请回论文列表刷新"}, ensure_ascii=False))
+                try:
+                    d = flow.load(fp)
+                except ValueError as e:
+                    return self.send(json.dumps({"error": "流程图文件读不了：%s" % e}, ensure_ascii=False))
+                return self.send(json.dumps({"data": d, "inline": fa.inline_map(fp, d), "path": disp(fp),
+                                             "html": disp(flow.html_path(fp)), "stem": flow.flow_stem(fp),
+                                             "draft": flow.draft_of(fp),
+                                             "mtime": time.strftime("%m-%d %H:%M", time.localtime(os.path.getmtime(fp)))},
+                                            ensure_ascii=False))
+            if u.path == "/hub/figure_types":
+                return self.send(json.dumps(fty.rules(), ensure_ascii=False))
+            if u.path == "/hub/flow/templates":
+                return self.send(json.dumps({"templates": [{"id": i, "name": n, "desc": t} for i, n, t in flow.TEMPLATES]},
+                                            ensure_ascii=False))
+            if u.path == "/hub/flow/figures":            # the paper figures of the flowchart's version, to insert
+                vid = st.get("flowver", {}).get((q.get("id") or [""])[0])
+                v = st["vermap"].get(vid) or {}
+                return self.send(json.dumps({"figs": [{"id": f["id"], "label": f["label"], "thumb": "/hub/thumb?id=" + f["id"]}
+                                                      for f in v.get("figs", [])]}, ensure_ascii=False))
+            if u.path == "/hub/icons/search":
+                try:
+                    return self.send(json.dumps({"icons": fa.icon_search((q.get("q") or [""])[0][:80])}))
+                except (OSError, ValueError) as e:
+                    return self.send(json.dumps({"icons": [], "error": "联网搜索失败：%s" % e}, ensure_ascii=False))
+            if u.path == "/hub/icons/svg":
+                try:
+                    return self.send(json.dumps({"svg": fa.icon_svg((q.get("name") or [""])[0])}, ensure_ascii=False))
+                except (OSError, ValueError) as e:
+                    return self.send(json.dumps({"error": str(e)}, ensure_ascii=False))
+            if u.path == "/hub/flow_thumb":
+                fp = st.get("flowmap", {}).get((q.get("id") or [""])[0])
+                try:
+                    return self.send(flow.thumb_svg(flow.load(fp)), "image/svg+xml; charset=utf-8")
+                except (TypeError, OSError, ValueError, KeyError):
+                    return self.send("no image", "text/plain", 404)
             if u.path == "/hub/onboard/job":
                 return self.send(json.dumps(st.get("job") or {}, ensure_ascii=False))
             if u.path == "/hub/thumb":
@@ -552,6 +620,107 @@ def make_handler(st):
             if u.path == "/hub/open_path":
                 err = open_path(st, req.get("paper", ""), req.get("figure"))
                 return self.send(json.dumps({"ok": not err, "error": err}, ensure_ascii=False))
+            if u.path == "/hub/flow/save":
+                fp = st.get("flowmap", {}).get(req.get("id"))
+                if not fp:
+                    return self.send(json.dumps({"ok": False, "error": "找不到这个流程图，请回论文列表刷新"}, ensure_ascii=False))
+                d = dict(req.get("data") or {})
+                d.pop("_warn", None)
+                try:
+                    out, probs = flow.save(fp, d)
+                except (ValueError, OSError) as e:
+                    return self.send(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+                return self.send(json.dumps({"ok": True, "html": disp(out), "warn": [m for _, m in probs],
+                                             "mtime": time.strftime("%m-%d %H:%M")}, ensure_ascii=False))
+            if u.path in ("/hub/flow/asset", "/hub/flow/asset_url", "/hub/flow/figure"):
+                fp = st.get("flowmap", {}).get(req.get("id"))
+                if not fp:
+                    return self.send(json.dumps({"error": "找不到这个流程图，请回论文列表刷新"}, ensure_ascii=False))
+                try:
+                    if u.path == "/hub/flow/asset":
+                        import base64
+                        data, name, src = base64.b64decode(req.get("b64") or ""), req.get("name", ""), "file"
+                    elif u.path == "/hub/flow/asset_url":
+                        data, name, src = fa.fetch(req.get("url", "")), req.get("url", "").rsplit("/", 1)[-1][:80], req.get("url", "")
+                    else:
+                        hit = st["figmap"].get(req.get("fig"))
+                        if not hit:
+                            raise ValueError("找不到这张论文图，请回论文列表刷新")
+                        png = os.path.join(os.path.dirname(hit[1]), ft.stem_of(hit[1]) + ".png")
+                        if not os.path.exists(png):
+                            raise ValueError("这张图还没有 PNG，先出一次图")
+                        data, name, src = fa.figure_png(png), ft.stem_of(hit[1]), disp(png)
+                    aid, entry, uri = fa.add_asset(fp, {}, data, name, src)
+                except (OSError, ValueError) as e:
+                    return self.send(json.dumps({"error": str(e)}, ensure_ascii=False))
+                return self.send(json.dumps({"aid": aid, "entry": entry, "uri": uri}, ensure_ascii=False))
+            if u.path == "/hub/icons/ai":
+                try:
+                    svg, model = fa.ai_icon(req.get("prompt", ""), load_json(CONFIG, {}))
+                except ValueError as e:
+                    return self.send(json.dumps({"error": str(e)}, ensure_ascii=False))
+                return self.send(json.dumps({"svg": svg, "model": model}, ensure_ascii=False))
+            if u.path in ("/hub/flow/draft", "/hub/flow/export", "/hub/flow/open_link"):
+                fp = st.get("flowmap", {}).get(req.get("id"))
+                if not fp:
+                    return self.send(json.dumps({"error": "找不到这个流程图，请回论文列表刷新"}, ensure_ascii=False))
+                try:
+                    if u.path == "/hub/flow/draft":
+                        dp = flow.draft_path(fp)
+                        if req.get("drop"):
+                            if os.path.exists(dp):
+                                os.remove(dp)
+                        else:
+                            with open(dp, "w", encoding="utf-8") as f:
+                                json.dump(req.get("data") or {}, f, ensure_ascii=False)
+                        return self.send("{}")
+                    if u.path == "/hub/flow/open_link":
+                        link = (req.get("link") or "").strip()
+                        if link.startswith(("http://", "https://")):
+                            webbrowser.open(link)
+                            return self.send("{}")
+                        target = link if os.path.isabs(link) else os.path.join(os.path.dirname(fp), link)
+                        if not os.path.exists(target):
+                            raise ValueError("找不到：" + target)
+                        os.startfile(target)
+                        return self.send("{}")
+                    fmt, over = req.get("fmt"), bool(req.get("overview"))
+                    out = flow.export_name(fp, fmt, over)
+                    if fmt == "png":
+                        import base64
+                        with open(out, "wb") as f:
+                            f.write(base64.b64decode(req.get("b64") or ""))
+                    elif fmt == "svg":
+                        with open(out, "w", encoding="utf-8") as f:
+                            f.write(req.get("svg") or "")
+                    elif fmt == "pdf":
+                        flow.svg_to_pdf(req.get("svg") or "", out)
+                    else:
+                        raise ValueError("只能导出 png、svg、pdf")
+                except (OSError, ValueError, subprocess.SubprocessError) as e:
+                    return self.send(json.dumps({"error": str(e)}, ensure_ascii=False))
+                return self.send(json.dumps({"path": disp(out)}, ensure_ascii=False))
+            if u.path == "/hub/flow/open_html":
+                fp = st.get("flowmap", {}).get(req.get("id"))
+                if fp and os.path.exists(flow.html_path(fp)):
+                    os.startfile(flow.html_path(fp))
+                return self.send("{}")
+            if u.path == "/hub/flow/new":
+                v = st["vermap"].get(req.get("version"))
+                stem = "".join(c for c in (req.get("stem") or "").strip() if c not in r'\/:*?"<>|')
+                if not v or not stem:
+                    return self.send(json.dumps({"ok": False, "error": "缺少版本或名称"}, ensure_ascii=False))
+                base = v["roots"][0] if v["roots"] else os.path.join(v["top"], "figures")
+                fp = os.path.join(base, "flows", stem + flow.SUFFIX)
+                if os.path.exists(fp):
+                    return self.send(json.dumps({"ok": False, "error": "已经有同名的流程图"}, ensure_ascii=False))
+                os.makedirs(os.path.dirname(fp), exist_ok=True)
+                try:
+                    flow.save(fp, flow.starter(req.get("title") or stem, req.get("template") or "lanes"))
+                except ValueError as e:
+                    return self.send(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+                add_scanned(st, v["top"])
+                return self.send(json.dumps({"ok": True, "id": hid(disp(fp))}, ensure_ascii=False))
             if u.path == "/hub/reveal":
                 v = st["vermap"].get(req.get("version"))
                 target = v and (v["roots"][0] if v["roots"] else v["top"])
@@ -658,7 +827,7 @@ def call(url, body=None, timeout=1.5):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="FigureTweak")
+    ap = argparse.ArgumentParser(prog="Figure-Best")
     ap.add_argument("folder", nargs="?", help="a paper's folder (dropped on the exe): open it, or offer to onboard it")
     ap.add_argument("--paper", help="folder of a paper (repository, worktree or its figures folder) to open directly")
     ap.add_argument("--figure", help="stem or label of the figure to open with --paper")

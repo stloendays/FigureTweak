@@ -62,15 +62,19 @@ from matplotlib.figure import Figure
 from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
+from matplotlib.offsetbox import VPacker
+from matplotlib.patches import ArrowStyle, ConnectionStyle, FancyArrowPatch, FancyBboxPatch, Patch
 from matplotlib.text import Annotation, Text
 from matplotlib.ticker import (AutoMinorLocator, FixedLocator, Formatter, FuncFormatter, LogLocator, MultipleLocator,
-                               NullFormatter, NullLocator)
+                               NullFormatter, NullLocator, PercentFormatter, ScalarFormatter)
 from matplotlib.transforms import Affine2D, Bbox, ScaledTranslation, blended_transform_factory
 
-TWEAK_VERSION = "1.7"                                # onboarding replaces an older copy in a project
+TWEAK_VERSION = "2.0"                                # onboarding replaces an older copy in a project
 MM = 1 / 25.4
 PT_PER_MM = 72 * MM
+EXPORTS = {"png300": ("_300dpi.png", {"dpi": 300}), "png600": ("_600dpi.png", {"dpi": 600}),
+           "png1200": ("_1200dpi.png", {"dpi": 1200}), "tiff": (".tiff", {"dpi": 600, "pil_kwargs": {"compression": "tiff_lzw"}}),
+           **{ext: ("." + ext, {}) for ext in ("pdf", "svg", "eps")}}
 
 
 # ---- colours -------------------------------------------------------------------------------------------------------
@@ -292,9 +296,9 @@ def _items(fig):
         texts_of(ak, [ax.xaxis.label, ax.yaxis.label], "axislabel")
         for name, axis in (("x", ax.xaxis), ("y", ax.yaxis)):
             labs = _drawn_tick_labels(axis) if axis.get_visible() and ax.axison else []
-            if labs:
+            if labs or (_is_chart(ax) and ax.name == "rectilinear" and axis.get_visible()):
                 items.append(dict(key="%s/%sticks" % (ak, name), kind="ticks", artist=axis, axis=name,
-                                  side=labs[0][1], members=[lab for lab, _ in labs]))
+                                  side=labs[0][1] if labs else 1, members=[lab for lab, _ in labs]))
         legends_of(ak, [ax.legend_] if ax.legend_ is not None else [])
         own = lambda a: not hasattr(a, "_tw_key")  # noqa: E731  (series added in the editor are keyed below)
         for i, c in enumerate(x for x in ax.collections if isinstance(x, PathCollection) and len(x.get_offsets())
@@ -650,7 +654,7 @@ def _add_refs(ax, refs):
     ax.set_ylim(yl)
 
 
-# ---- the plotted data: read, replaced, and series added in the editor (FigureTweak 1.3) ----------------------------
+# ---- the plotted data: read, replaced, and series added in the editor (Figure-Best 1.3) ----------------------------
 
 DATA_ROWS = 2000                                     # longer series are listed but not offered for editing
 DATA_CELLS = 30000                                   # values written per figure; later series are listed only
@@ -1129,7 +1133,7 @@ def _apply(fig, it, tw):
     W, H = fig.get_size_inches() / MM
     if tw.get("colors"):
         m = {k.lower(): v for k, v in tw["colors"].items()}
-        if kind == "ticks":
+        if kind == "ticks" and it["members"]:
             for lab in it["members"]:
                 _recolor(lab, m)
             a.axes.tick_params(axis=it["axis"], which="both",
@@ -1201,7 +1205,7 @@ def _apply(fig, it, tw):
         if d:
             sign = -1 if it["side"] == 1 else 1           # left/bottom labels move out as the column moves out
             kw["pad"] = axis.get_major_ticks()[0].get_pad() + sign * d
-        if size != 1.0:
+        if size != 1.0 and it["members"]:
             kw["labelsize"] = it["members"][0].get_fontsize() * size
         if "rotation" in tw:
             kw["labelrotation"] = tw["rotation"]
@@ -1237,6 +1241,449 @@ def _apply(fig, it, tw):
         a.set_sizes(a.get_sizes() * tw["scale"])
     if tw.get("visible") is False and kind != "figure":
         a.set_visible(False)
+
+
+
+# ---- additional properties ----------------------------------------------------------------------------------------
+
+FAMILIES = ("Arial", "Helvetica", "Times New Roman", "DejaVu Sans", "Microsoft YaHei", "SimSun")
+SPINES = ("left", "right", "bottom", "top")
+FIGURE_GEOMETRY = ("figure_width", "figure_height", "wspace", "hspace")
+FIGURE_PROPERTIES = (*FIGURE_GEOMETRY, "figure_font", "export")
+SIDE_PROPERTIES = ("x_side", "y_side")
+TICK_FIELDS = {"tick_pad": "pad", "tick_labelsize": "labelsize", "tick_length": "length", "tick_width": "width"}
+EXTRA_PROPERTIES = (
+    "zorder", "font_family", "text_color", "line_spacing", "box_style", "box_pad", "box_fill", "box_edge",
+    "arrow_style", "arrow_head", "arrow_connection", "arrow_rad",
+    "tick_format", *TICK_FIELDS, "tick_labels", "x_invert", "y_invert", "aspect", "x_labelpad", "y_labelpad",
+    *(f"spine_{mode}_{side}" for side in ("all", *SPINES) for mode in ("width", "color")),
+    "legend_columns", "legend_fontsize", "legend_title", "legend_markerscale", "legend_alpha", "legend_order",
+    "legend_hidden", "bar_width", "hatch", "edge_color", "edge_width", "scatter_size", "draw_style",
+    "error_width", "error_color", "error_cap", "cb_label", "cb_step", "cb_labelsize",
+)
+
+
+def _number(value, minimum=None, maximum=None):
+    n = float(value)
+    if not np.isfinite(n) or (minimum is not None and n < minimum) or (maximum is not None and n > maximum):
+        raise ValueError("number outside the supported range")
+    return n
+
+
+def _option(value, choices):
+    if value not in choices:
+        raise ValueError("unsupported value: %s" % value)
+    return value
+
+
+def _boolean(value):
+    if not isinstance(value, bool):
+        raise ValueError("expected true or false")
+    return value
+
+
+def _font_family(text, family):
+    text.get_fontproperties().set_file(None)
+    text.set_fontfamily([family, "sans-serif"])
+
+
+def _bar_orientation(p):
+    ax = getattr(p, "axes", None)
+    for bar in getattr(ax, "containers", ()):
+        if isinstance(bar, BarContainer) and p in bar.patches:
+            return bar.orientation
+    return None
+
+
+def _errorbar_items(ax):
+    """Use an existing line or collection key for each errorbar container."""
+    out = {}
+    for c in ax.containers:
+        if isinstance(c, ErrorbarContainer):
+            line, caps, ranges = c.lines
+            carrier = next(iter(ranges or caps), line)
+            if carrier is not None:
+                out[carrier] = c
+    return out
+
+
+def _errorbar_property(ax, container, key, value):
+    _, caps, ranges = container.lines
+    if key == "error_cap":
+        size = _number(value, 0, 1000) * 2
+        if caps:
+            for cap in caps:
+                cap.set_markersize(size)
+        elif size:
+            if ax.name != "rectilinear":
+                raise ValueError("adding new caps requires Cartesian axes")
+            for horizontal, collection in zip(
+                    [direction for direction, present in zip((True, False), (container.has_xerr, container.has_yerr))
+                     if present], ranges):
+                segments = [seg for seg in collection.get_segments() if len(seg) == 2 and np.isfinite(seg).all()]
+                if not segments:
+                    continue
+                ends = np.asarray(segments).reshape(-1, 2)
+                cap = Line2D(*ends.T, linestyle="none", marker="|" if horizontal else "_",
+                             markersize=size, markeredgewidth=collection.get_linewidths()[0],
+                             color=collection.get_colors()[0], zorder=collection.get_zorder())
+                ax.add_line(cap)
+    elif key == "error_width":
+        width = _number(value, 0, 1000)
+        for collection in ranges:
+            collection.set_linewidth(width)
+        for cap in caps:
+            cap.set_markeredgewidth(width)
+    elif key == "error_color":
+        color = to_rgba(value)
+        for collection in ranges:
+            collection.set_color(color)
+        for cap in caps:
+            cap.set_color(color)
+            cap.set_markeredgecolor(color)
+
+
+def _tick_formatter(value):
+    if value == "auto":
+        return ScalarFormatter(useMathText=True)
+    if value == "percent":
+        return PercentFormatter(1)
+    if value == "scientific":
+        fmt = ScalarFormatter(useMathText=True, useOffset=False)
+        fmt.set_powerlimits((0, 0))
+        return fmt
+    if value == "thousands":
+        def grouped(x, _):
+            whole, dot, fraction = np.format_float_positional(x, precision=10, trim="-").partition(".")
+            sign = "-" if whole.startswith("-") else ""
+            return sign + f"{abs(int(whole)):,}" + dot + fraction
+        return FuncFormatter(grouped)
+    places = _option(value, ("fixed0", "fixed1", "fixed2", "fixed3", "fixed4"))[-1]
+    return FuncFormatter(lambda x, _: format(x, "." + places + "f"))
+
+
+def _set_tick_side(ax, name, side):
+    first, last = ("bottom", "top") if name == "x" else ("left", "right")
+    _option(side, (first, last))
+    axis = getattr(ax, name + "axis")
+    old = _label_sides(ax)[0 if name == "x" else 1]
+    axis.set_ticks_position(side)
+    axis.set_label_position(side)
+    if ax.spines[old].get_visible() and not ax.spines[side].get_visible():
+        ax.spines[old].set_visible(False)
+        ax.spines[side].set_visible(True)
+
+
+def _subplot_spacing(fig, key, value):
+    value = _number(value, 0, 10)
+    pairs = [(ax, ax.get_subplotspec()) for ax in fig.axes if hasattr(ax, "get_subplotspec")]
+    grids = {spec.get_topmost_subplotspec().get_gridspec() for _, spec in pairs if spec is not None}
+    grids = {grid for grid in grids if hasattr(grid, "update")}
+    if not grids:
+        raise ValueError("figure has no adjustable GridSpec")
+    for grid in grids:
+        grid.update(**{key: value})
+    for ax, spec in pairs:
+        if spec is not None and spec.get_topmost_subplotspec().get_gridspec() in grids:
+            ax.set_position(spec.get_position(ax.get_figure()))
+
+
+def _text_box(text, key, value):
+    patch = text.get_bbox_patch()
+    if key == "box_style":
+        style = _option(value, ("none", "square", "round"))
+        if style == "none":
+            text.set_bbox(None)
+        elif patch is None:
+            text.set_bbox(dict(boxstyle=style, facecolor="none", edgecolor=text.get_color()))
+        else:
+            patch.set_boxstyle(style, pad=getattr(patch.get_boxstyle(), "pad", .3))
+        return
+    if key == "box_pad":
+        value = _number(value, 0, 100)
+    else:
+        value = to_rgba(value)
+    if patch is None:
+        text.set_bbox(dict(boxstyle="square,pad=0.3", facecolor="none", edgecolor=text.get_color()))
+        patch = text.get_bbox_patch()
+    if key == "box_pad":
+        style = type(patch.get_boxstyle()).__name__.lower()
+        patch.set_boxstyle(style, pad=value)
+    elif key == "box_fill":
+        patch.set_facecolor(value)
+    elif key == "box_edge":
+        patch.set_edgecolor(value)
+
+
+def _legend_rows(legend):
+    return [row for col in legend._legend_handle_box.get_children() for row in col.get_children()]
+
+
+def _repack_legend(legend, it, order, hidden):
+    old = legend._legend_handle_box.get_children()
+    indices = [i for i in order if i not in hidden]
+    rows = [it["legend_rows"][i] for i in indices]
+    cols = [VPacker(pad=0, sep=legend.labelspacing * legend._fontsize,
+                    align=old[0].align if old else "baseline", children=list(col))
+            for col in np.array_split(np.asarray(rows, dtype=object), legend._ncols) if len(col)]
+    legend._legend_handle_box._children = cols
+    for col in cols:
+        col.set_figure(legend.get_figure())
+        col.axes = legend.axes
+    legend.texts = [it["legend_texts"][i] for i in indices]
+    handles = it["legend_handles"]
+    if len(handles) == len(it["legend_rows"]):
+        legend.legend_handles = [handles[i] for i in indices]
+
+
+def _legend_property(legend, it, key, value):
+    if key == "legend_fontsize":
+        for text in legend.get_texts():
+            text.set_fontsize(_number(value, 1, 1000))
+    elif key == "legend_title":
+        legend.set_title(str(value))
+    elif key == "legend_alpha":
+        legend.get_frame().set_alpha(_number(value, 0, 1))
+    elif key == "legend_markerscale":
+        scale = _number(value, 0, 100) / (legend.markerscale or 1)
+        for row in it["legend_rows"]:
+            for box in row.get_children():
+                for a in box.get_children():
+                    if isinstance(a, Line2D):
+                        a.set_markersize(a.get_markersize() * scale)
+                    elif isinstance(a, PathCollection):
+                        a.set_sizes(a.get_sizes() * scale ** 2)
+        legend.markerscale = float(value)
+    else:
+        rows = it["legend_rows"]
+        order, hidden = it.setdefault("legend_layout", [list(range(len(rows))), []])
+        if key == "legend_columns":
+            columns = _number(value, 1, 100)
+            if not columns.is_integer():
+                raise ValueError("columns must be an integer")
+            legend.set_ncols(int(columns))
+        elif key == "legend_order":
+            if sorted(value) != list(range(len(rows))) or any(type(i) is not int for i in value):
+                raise ValueError("order must be a permutation of the entry indices")
+            order = it["legend_layout"][0] = value
+        elif key == "legend_hidden":
+            if any(type(i) is not int or i < 0 or i >= len(rows) for i in value):
+                raise ValueError("unknown legend entry index")
+            hidden = it["legend_layout"][1] = value
+        _repack_legend(legend, it, order, hidden)
+
+
+def _arrow_property(annotation, tw, key, value):
+    arrow = annotation.arrow_patch
+    shape = arrow.get_arrowstyle()
+    connection = arrow.get_connectionstyle()
+    if key == "arrow_style":
+        shape = ArrowStyle(_option(value, ("->", "-|>", "-[", "fancy", "simple", "wedge")))
+    elif key == "arrow_connection":
+        connection = ConnectionStyle(_option(value, ("arc3", "angle", "straight")).replace("straight", "arc3"))
+    elif key == "arrow_rad":
+        connection = ConnectionStyle("arc3", rad=_number(value, -2, 2))
+    elif key == "arrow_head":
+        value = _number(value, .1, 1000)
+    final_connection = connection
+    if key == "arrow_style" and tw.get("arrow_connection") in ("straight", "arc3", "angle"):
+        final_connection = ConnectionStyle(tw["arrow_connection"].replace("straight", "arc3"))
+    elif key == "arrow_style" and "arrow_rad" in tw and tw.get("arrow_connection") in (None, "arc3"):
+        try:
+            final_connection = ConnectionStyle("arc3", rad=_number(tw["arrow_rad"], -2, 2))
+        except (TypeError, ValueError):
+            pass  # the curvature field reports its own failure
+    if key != "arrow_head" and isinstance(shape, (ArrowStyle.Fancy, ArrowStyle.Simple, ArrowStyle.Wedge)) \
+            and not isinstance(final_connection, (ConnectionStyle.Arc3, ConnectionStyle.Angle3)):
+        raise ValueError("the selected arrow style requires a quadratic connection")
+    # Plain arrowprops normally regenerate a Simple arrow on every draw.
+    if key in ("arrow_style", "arrow_head"):
+        annotation.arrowprops.setdefault("arrowstyle", "simple")
+    if key == "arrow_head":
+        annotation.arrowprops["mutation_scale"] = value
+        arrow.set_mutation_scale(value)
+    elif key == "arrow_style":
+        arrow.set_arrowstyle(shape)
+    else:
+        arrow.set_connectionstyle(connection)
+
+
+def _extra_controls(it):
+    """Script values and available controls, captured before applying any edits."""
+    a, kind = it["artist"], it["kind"]
+    values = {}
+    if kind != "figure":
+        values["zorder"] = a.get_zorder()
+    if isinstance(a, Text):
+        box = a.get_bbox_patch()
+        style = box.get_boxstyle() if box is not None else None
+        values.update(font_family=", ".join(a.get_fontfamily()), text_color=_hex(a.get_color()) or "none",
+                      line_spacing=a._linespacing, box_style=type(style).__name__.lower() if style else "none",
+                      box_pad=getattr(style, "pad", .3),
+                      box_fill=(_hex(box.get_facecolor()) or "none") if box is not None else "none",
+                      box_edge=(_hex(box.get_edgecolor()) or "none") if box is not None else (_hex(a.get_color()) or "none"),
+                      style=a.get_fontstyle())
+    if isinstance(a, Annotation) and a.arrow_patch is not None:
+        p = a.arrow_patch
+        conn = p.get_connectionstyle()
+        values.update(arrow_style=None, arrow_head=p.get_mutation_scale(), arrow_rad=getattr(conn, "rad", 0),
+                      arrow_connection="angle" if isinstance(conn, ConnectionStyle.Angle)
+                      else "arc3" if getattr(conn, "rad", 0) else "straight")
+    if kind == "ticks":
+        tick = a.get_major_ticks(1)[0]
+        it["label_sides"] = tick.label1.get_visible(), tick.label2.get_visible()
+        values.update(tick_format=None, tick_pad=tick.get_pad(), tick_labelsize=tick.label1.get_fontsize(),
+                      tick_length=tick.tick1line.get_markersize(), tick_width=tick.tick1line.get_markeredgewidth(),
+                      tick_labels=bool(it.get("members")),
+                      rotation=(it["members"] or [tick.label1])[0].get_rotation())
+    if kind == "axes":
+        cb = getattr(a, "_colorbar", None)
+        if cb is not None:
+            axis = a.yaxis if cb.orientation == "vertical" else a.xaxis
+            values.update(cb_label=axis.label.get_text(), cb_step=None, cb_labelsize=axis.label.get_fontsize())
+        elif _is_chart(a) and a.name == "rectilinear":
+            xs, ys = _label_sides(a)
+            values.update(x_invert=a.xaxis_inverted(), y_invert=a.yaxis_inverted(), aspect=a.get_aspect(),
+                          x_side=xs, y_side=ys, x_labelpad=a.xaxis.labelpad, y_labelpad=a.yaxis.labelpad)
+            for side in SPINES:
+                sp = a.spines[side]
+                values["spine_width_" + side] = sp.get_linewidth()
+                values["spine_color_" + side] = _hex(sp.get_edgecolor()) or "none"
+    if kind == "legend":
+        it["legend_rows"] = _legend_rows(a)
+        it["legend_texts"] = list(a.get_texts())
+        it["legend_handles"] = list(a.legend_handles)
+        values.update(legend_columns=a._ncols, legend_fontsize=a._fontsize, legend_title=a.get_title().get_text(),
+                      legend_markerscale=a.markerscale, legend_alpha=a.get_frame().get_alpha(),
+                      legend_entries=[t.get_text() for t in a.get_texts()])
+    if kind == "patch":
+        it["bar_orientation"] = _bar_orientation(a)
+        if it["bar_orientation"]:
+            values["bar_width"] = 1
+        values.update(hatch=a.get_hatch() or "", edge_color=_hex(a.get_edgecolor()) or "none", edge_width=a.get_linewidth())
+    if kind == "scatter":
+        sizes = a.get_sizes()
+        values.update(scatter_size=float(sizes[0]) if len(sizes) and np.all(sizes == sizes[0]) else None,
+                      edge_color=None)
+    if kind == "line":
+        values["draw_style"] = a.get_drawstyle()
+    if it.get("errorbar") is not None:
+        _, caps, ranges = it["errorbar"].lines
+        values.update(error_width=float(ranges[0].get_linewidths()[0]) if ranges else None,
+                      error_color=_hex(ranges[0].get_colors()[0]) if ranges else None,
+                      error_cap=caps[0].get_markersize() / 2 if caps else 0)
+    if kind == "figure":
+        w, h = a.get_size_inches() / MM
+        values.update(figure_font=None, figure_width=round(w, 3), figure_height=round(h, 3),
+                      wspace=a.subplotpars.wspace, hspace=a.subplotpars.hspace, export=[])
+    return {k: v.item() if isinstance(v, np.generic) else v for k, v in values.items()}
+
+
+def _extra_property(fig, it, tw, key, value):
+    a, kind = it["artist"], it["kind"]
+    if key == "zorder":
+        if value in ("front", "back"):
+            parent = a.axes if a.axes is not None and a.axes is not a else a.get_figure()
+            orders = [p.get_zorder() for p in parent.get_children() if p is not a] if parent is not None else []
+            value = (max(orders, default=0) + 1) if value == "front" else (min(orders, default=0) - 1)
+        for part in it.get("parts", [a]):
+            part.set_zorder(_number(value))
+    elif key == "font_family":
+        _font_family(a, _option(value, FAMILIES))
+    elif key == "text_color":
+        a.set_color(to_rgba(value))
+    elif key == "line_spacing":
+        a.set_linespacing(_number(value, .1, 100))
+    elif key.startswith("box_"):
+        if key == "box_style" or tw.get("box_style") != "none":
+            _text_box(a, key, value)
+    elif key.startswith("arrow_"):
+        if key != "arrow_rad" or tw.get("arrow_connection", "arc3") == "arc3":
+            _arrow_property(a, tw, key, value)
+    elif kind == "ticks":
+        if key == "tick_format":
+            formatter = _tick_formatter(value)
+            a.set_major_formatter(_Renamed(formatter, dict(tw["rename"])) if tw.get("rename") else formatter)
+        elif key == "tick_labels":
+            if not _boolean(value):
+                a.set_tick_params(which="both", label1On=False, label2On=False)
+            elif tw.get("visible") is not False:
+                sides = it.get("label_sides", (True, False))
+                if not any(sides):
+                    second = a.get_label_position() in ("top", "right")
+                    sides = (not second, second)
+                # A side chosen on the axes takes precedence over the script's side.
+                if it.get("new_side"):
+                    sides = (it["new_side"] in ("bottom", "left"), it["new_side"] in ("top", "right"))
+                a.set_tick_params(which="both", label1On=sides[0], label2On=sides[1])
+        else:
+            a.set_tick_params(which="both", **{TICK_FIELDS[key]: _number(value, -1000 if key == "tick_pad" else 0, 1000)})
+    elif key in ("x_invert", "y_invert"):
+        getattr(a, key[0] + "axis").set_inverted(_boolean(value))
+    elif key == "aspect":
+        mode = _option(value, ("auto", "equal"))
+        if mode == "equal" and a in a._twinned_axes:
+            raise ValueError("equal box aspect is unavailable on twin axes")
+        a.set_aspect(mode, adjustable="box")
+        a.apply_aspect()
+    elif key.endswith("_labelpad"):
+        getattr(a, key[0] + "axis").labelpad = _number(value, -1000, 1000)
+    elif key.startswith("spine_"):
+        _, mode, side = key.split("_")
+        targets = SPINES if side == "all" else (side,)
+        for name in targets:
+            sp = a.spines[name]
+            if mode == "width":
+                sp.set_linewidth(_number(value, 0, 1000))
+            else:
+                sp.set_edgecolor(to_rgba(value))
+    elif kind == "legend":
+        _legend_property(a, it, key, value)
+    elif key == "bar_width":
+        factor = _number(value, .001, 100)
+        if it["bar_orientation"] == "horizontal":
+            h = a.get_height()
+            a.set_y(a.get_y() + h * (1 - factor) / 2)
+            a.set_height(h * factor)
+        else:
+            w = a.get_width()
+            a.set_x(a.get_x() + w * (1 - factor) / 2)
+            a.set_width(w * factor)
+    elif key == "hatch":
+        a.set_hatch(_option(value, ("", "/", "\\", "x", ".", "o", "-", "+")))
+    elif key == "edge_color":
+        a.set_edgecolor(to_rgba(value))
+    elif key == "edge_width":
+        a.set_linewidth(_number(value, 0, 1000))
+    elif key == "scatter_size":
+        a.set_sizes(np.full_like(a.get_sizes(), _number(value, 0, 100000), dtype=float))
+    elif key == "draw_style":
+        a.set_drawstyle(_option(value, ("default", "steps-pre", "steps-mid", "steps-post")))
+    elif key.startswith("error_"):
+        _errorbar_property(a.axes, it["errorbar"], key, value)
+    elif key.startswith("cb_"):
+        cb = a._colorbar
+        if key == "cb_label":
+            cb.set_label(str(value))
+        elif key == "cb_labelsize":
+            (a.yaxis if cb.orientation == "vertical" else a.xaxis).label.set_fontsize(_number(value, 1, 1000))
+        else:
+            step = _number(value, 1e-100)
+            if not np.isfinite((cb.vmax - cb.vmin) / step) or (cb.vmax - cb.vmin) / step > 200:
+                raise ValueError("more than 200 colour bar ticks")
+            cb.locator = MultipleLocator(step)
+            cb.update_ticks()
+
+
+def _export_figure(fig, here, stem, formats):
+    if not isinstance(formats, list):
+        raise ValueError("export must be a list of formats")
+    for fmt in formats:
+        def save():
+            suffix, kwargs = EXPORTS[fmt]
+            dest = os.environ.get("FIGURE_BEST_EXPORT_DIR") or here
+            fig.savefig(os.path.join(dest, stem + suffix), facecolor=fig.get_facecolor(), **kwargs)
+        _safely(fig, "fig/figure export %s" % fmt, save)
 
 
 # ---- entry point ---------------------------------------------------------------------------------------------------
@@ -1353,11 +1800,26 @@ def apply(fig, here, stem, rerun_args=None):
     to_svg = 72.0 / fig.dpi
     items = _items(fig)
     axk = _axkeys(fig)
+    errors = {a: c for ax in fig.axes for a, c in _errorbar_items(ax).items()}
     ids, palette, budget = {}, Counter(), [0]
+    datum = {}                                     # bar patch -> the data cell it shows, for in-place value editing
+    for ax in fig.axes:
+        if ax not in axk or getattr(ax, "_colorbar", None) is not None:
+            continue
+        for sid, kind, art in _script_series(ax):
+            if kind != "bars":
+                continue
+            horiz = getattr(art, "orientation", None) == "horizontal"
+            for j, r in enumerate(art.patches):
+                datum[id(r)] = dict(axes=axk[ax] + "/axes", sid=sid, row=j, col="y",
+                                    value=_num(r.get_width() if horiz else r.get_height()), horizontal=horiz)
 
     def key_one(it):
         a, gid = it["artist"], _gid(it["key"])
         rec = dict(key=it["key"], kind=it["kind"])
+        if a in errors:
+            it["errorbar"] = errors[a]
+        it["controls"] = rec["controls"] = _safely(fig, it["key"] + " controls", _extra_controls, it) or {}
         if it.get("added"):
             rec["added"] = True
         if isinstance(a, Text):
@@ -1437,6 +1899,8 @@ def apply(fig, here, stem, rerun_args=None):
             rec["xcat"] = _categories(a.xaxis) is not None
         if it.get("added_series"):
             rec["added_series"] = True
+        if it["kind"] == "patch" and id(a) in datum:
+            rec["datum"] = datum[id(a)]
         if it["kind"] == "axes" and getattr(a, "_colorbar", None) is not None:
             parent = getattr(a._colorbar.mappable, "axes", None)
             if parent is not None and parent in axk:
@@ -1457,17 +1921,55 @@ def apply(fig, here, stem, rerun_args=None):
     for it in items:                               # tag everything before anything changes
         if _safely(fig, "keying " + it["key"], key_one, it) is None and _gid(it["key"]) not in ids:
             ids[_gid(it["key"])] = dict(key=it["key"], kind=it["kind"])
+    fw = tweaks.get("fig/figure") or {}
+    fw = fw if isinstance(fw, dict) else {}
+    for k in FIGURE_GEOMETRY:
+        if k not in fw:
+            continue
+        def set_geometry():
+            if k in ("wspace", "hspace"):
+                _subplot_spacing(fig, k, fw[k])
+            else:
+                setter = fig.set_figwidth if k == "figure_width" else fig.set_figheight
+                setter(_number(fw[k], 1, 2000) * MM)
+        _safely(fig, "fig/figure " + k, set_geometry)
+    if any(k in fw for k in FIGURE_GEOMETRY):
+        dimensions = np.tile(fig.get_size_inches() / MM, 2)
+        for ax, ak in axk.items():
+            rect = np.asarray(ax.get_position(original=True).bounds) * dimensions
+            ids[_gid(ak + "/axes")]["rect_mm"] = rect.round(2).tolist()
+
+    tick_changes = set()
+    new_sides = {}
+    for ax, ak in axk.items():
+        tw = tweaks.get(ak + "/axes")
+        if not isinstance(tw, dict):
+            continue
+        for name in "xy":
+            k = name + "_side"
+            if k in tw:
+                def set_side():
+                    if not _is_chart(ax) or ax.name != "rectilinear":
+                        raise ValueError("axis sides require Cartesian axes")
+                    _set_tick_side(ax, name, tw[k])
+                    axis = getattr(ax, name + "axis")
+                    new_sides[axis] = tw[k]
+                    tick_changes.add(axis)
+                _safely(fig, ak + "/axes " + k, set_side)
     used, failed = set(), set()
     for it in items:                               # element-level first, then the figure-wide colour swap
         tw = tweaks.get(it["key"])
         if tw and isinstance(tw, dict):
             used.add(it["key"])
+            if it["kind"] == "ticks" and it["artist"] in new_sides:
+                it["new_side"] = new_sides[it["artist"]]
+                it["side"] = 2 if it["new_side"] in ("top", "right") else 1
+            # Older versions did not key an axis whose script showed no labels.
+            if it["kind"] == "ticks" and not it["members"] and tw.get("tick_labels") is not True:
+                continue
             if _safely(fig, it["key"], lambda: _apply(fig, it, tw) or True) is None:
                 failed.add(it["key"])
     _safely(fig, "colour bars", _follow_colorbars, fig, tweaks, axk)
-    fw = tweaks.get("fig/figure") or {}            # figure-wide frame, tick direction and text borders
-    fw = fw if isinstance(fw, dict) else {}
-
     def figure_wide(it):
         own = tweaks.get(it["key"]) or {}
         if it["kind"] == "axes":
@@ -1484,6 +1986,75 @@ def apply(fig, here, stem, rerun_args=None):
     for it in items:
         if fw:
             _safely(fig, "fig/figure on " + it["key"], figure_wide, it)
+    gm = fw.get("colors")
+    if gm:
+        _safely(fig, "fig/figure colours", _recolor, fig, {k.lower(): v for k, v in gm.items()})
+
+    local_fonts = set()
+    required_controls = {"spine_width_all": "spine_width_left", "spine_color_all": "spine_color_left",
+                         "legend_order": "legend_entries", "legend_hidden": "legend_entries"}
+
+    def unavailable():
+        raise ValueError("property is unavailable for this artist")
+
+    for it in items:
+        tw = tweaks.get(it["key"])
+        if not isinstance(tw, dict):
+            continue
+        controls = it.get("controls", {})
+        wrong_scope = ((FIGURE_PROPERTIES if it["kind"] != "figure" else ())
+                       + (SIDE_PROPERTIES if it["kind"] != "axes" else ()))
+        for k in wrong_scope:
+            if k in tw:
+                _safely(fig, it["key"] + " " + k, unavailable)
+        # The all-spine defaults take precedence over the script and yield to each side's own setting.
+        for k in EXTRA_PROPERTIES:
+            if k not in tw:
+                continue
+            def set_property():
+                if required_controls.get(k, k) not in controls:
+                    unavailable()
+                _extra_property(fig, it, tw, k, tw[k])
+                a = it["artist"]
+                if k == "font_family":
+                    local_fonts.add(a)
+                if it["kind"] == "ticks":
+                    tick_changes.add(a)
+                if k in ("x_invert", "y_invert", "aspect", "cb_step"):
+                    tick_changes.update((a.xaxis, a.yaxis))
+            _safely(fig, it["key"] + " " + k, set_property)
+
+    def refresh_ticks(it):
+        axis = it["artist"]
+        gid = _gid(it["key"])
+        rec = ids[gid]
+        for j, lab in enumerate(it["members"]):
+            ids.pop("%s_%d" % (gid, j), None)
+            lab.set_gid(None)
+        labels = _drawn_tick_labels(axis) if axis.get_visible() and axis.axes.axison else []
+        formatter = axis.get_major_formatter()
+        source = {}
+        if isinstance(formatter, _Renamed):
+            locs = axis.get_majorticklocs()
+            for tick, value in zip(axis.get_major_ticks(len(locs)), formatter.inner.format_ticks(locs)):
+                source[tick.label1] = source[tick.label2] = value
+        for j, (lab, side) in enumerate(labels):
+            mid = "%s_%d" % (gid, j)
+            lab.set_gid(mid)
+            ids[mid] = dict(key=it["key"], kind="ticks", member=source.get(lab, lab.get_text()), group=gid,
+                            axis=it["axis"], side=side)
+            if j == 0:
+                rec["side"] = side
+    for it in items:
+        if it["kind"] == "ticks" and it["artist"] in tick_changes:
+            _safely(fig, it["key"] + " labels", refresh_ticks, it)
+    if "figure_font" in fw:
+        def set_global_font():
+            family = _option(fw["figure_font"], FAMILIES)
+            for text in fig.findobj(Text):
+                if text not in local_fonts:
+                    _font_family(text, family)
+        _safely(fig, "fig/figure figure_font", set_global_font)
     W_pt, H_pt2 = fig.get_size_inches() * 72
 
     def where(ax, rec):
@@ -1500,9 +2071,17 @@ def apply(fig, here, stem, rerun_args=None):
         rec = ids.get(_gid(ak + "/axes"))
         if rec is not None and "xlim" in rec:
             _safely(fig, ak + " position", where, ax, rec)
-    gm = fw.get("colors")
-    if gm:
-        _safely(fig, "fig/figure colours", _recolor, fig, {k.lower(): v for k, v in gm.items()})
+    if "export" in fw:
+        _safely(fig, "fig/figure export", _export_figure, fig, here, stem, fw["export"])
+    used |= getattr(fig, "_tw_charts", set())
+    used -= failed
+    stale = sorted(set(tweaks) - used - failed)
+    for key in stale:
+        tw = tweaks[key]
+        if isinstance(tw, dict):
+            for k in (*EXTRA_PROPERTIES, *FIGURE_PROPERTIES, *SIDE_PROPERTIES):
+                if k in tw:
+                    _safely(fig, key + " " + k, unavailable)
     meta = dict(stem=stem, script=_main_script(),
                 args=[str(x) for x in (sys.argv[1:] if rerun_args is None else rerun_args)],
                 python=sys.executable, cwd=os.getcwd(), tweak_version=TWEAK_VERSION, size_mm=[round(v / MM, 2) for v in fig.get_size_inches()],
@@ -1519,9 +2098,6 @@ def apply(fig, here, stem, rerun_args=None):
     for tok, r in rows.items():
         text = text.replace('"%s"' % tok, r, 1)
     open(os.path.join(here, stem + ".tweak_keys.json"), "w", encoding="utf-8").write(text)
-    used |= getattr(fig, "_tw_charts", set())
-    used -= failed
-    stale = sorted(set(tweaks) - used - failed)
     if stale:
         print("tweaks: %d entr%s match no artist any more: %s" % (len(stale), "y" if len(stale) == 1 else "ies",
                                                                   "; ".join(stale)))
@@ -1544,7 +2120,7 @@ def _git_root(p):
 
 
 def check(here, stem, rerun=False):
-    """What stands between a figure and editing it in FigureTweak, with the fix for each finding. Returns the
+    """What stands between a figure and editing it in Figure-Best, with the fix for each finding. Returns the
     findings as (level, text): "error" (the editor cannot work on it), "warn" (some edits will not hold)."""
     import re
     import subprocess
@@ -1630,12 +2206,12 @@ def check(here, stem, rerun=False):
 
 
 def _main(argv):
-    """python tweak.py --check FOLDER STEM [--rerun]: what keeps the figure from being edited in FigureTweak."""
+    """python tweak.py --check FOLDER STEM [--rerun]: what keeps the figure from being edited in Figure-Best."""
     if len(argv) >= 3 and argv[0] == "--check":
         res = check(argv[1], argv[2], rerun="--rerun" in argv)
         for lvl, t in res:
             print("%-5s %s" % (lvl.upper(), t))
-        print("OK    %s is ready for FigureTweak" % argv[2] if not res else
+        print("OK    %s is ready for Figure-Best" % argv[2] if not res else
               "%d finding%s" % (len(res), "" if len(res) == 1 else "s"))
         return 1 if any(lvl == "error" for lvl, _ in res) else 0
     print(_main.__doc__)

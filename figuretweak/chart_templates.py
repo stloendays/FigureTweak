@@ -65,8 +65,8 @@ def _settings_block(tid, values):
 def make_script(tid, stem, data_name, style_dir, width_mm, height_mm, title, values):
     t = template(tid)
     common = open(os.path.join(TPL, "common.tpl"), encoding="utf-8").read()
-    head = ('"""%s: %s\n\nMade from the FigureTweak chart template "%s" on %s. Edit the settings, or the drawing code '
-            'below;\nthe figure stays editable in FigureTweak (hand edits live in %s.tweaks.json, the data in %s).\n"""\n'
+    head = ('"""%s: %s\n\nMade from the Figure-Best chart template "%s" on %s. Edit the settings, or the drawing code '
+            'below;\nthe figure stays editable in Figure-Best (hand edits live in %s.tweaks.json, the data in %s).\n"""\n'
             % (stem, t["name"], tid, datetime.date.today().isoformat(), stem, data_name))
     fig = ("# ---- figure ----\nSTEM = %r\nDATA = %r                 # the table this figure draws\n"
            "STYLE_DIR = %r              # folder holding style.py (the paper's Page) and tweak.py\n"

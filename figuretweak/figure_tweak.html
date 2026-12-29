@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>调图</title>
+<link rel="icon" href="data:,">
 <style>
   /* the paper's own palette: ink text, Ru blue, Fe green, one red for what is selected */
   :root { --ink:#1b1b1b; --line:#c3c8d1; --rule:#dfe3e9; --blue:#5677b5; --blue-d:#304c86; --tint:#e8edf7;
@@ -29,13 +30,19 @@
   button:disabled { opacity:.38; cursor:default; }
   button.icon { min-width:32px; padding:4px 8px; }
   .grow { flex:1; }
+  header > [aria-label="图与编辑历史"] { order:1; } header > #modes { order:2; } header > .grow { order:3; }
+  header > [aria-label="保存与导出"] { order:4; }
+  header::after { content:""; order:5; flex-basis:100%; height:0; }
+  header > [aria-label="插入"] { order:6; } header > [aria-label="工具与视图"] { order:7; }
+  header { flex-wrap:wrap; row-gap:6px; }
+  .mt { font-size:12px; color:var(--muted, #6A707A); white-space:nowrap; margin-left:4px; }
   header { gap:6px; }
   header button { padding:4px 8px; }
   header #figsel { max-width:170px; }
   header .ic { display:inline-block; min-width:12px; text-align:center; }
   header .tx { margin-left:4px; }
-  @media (max-width:1560px) { header .tx { display:none; } header #figsel { max-width:150px; } }   /* icons only; names in tooltips */
-  @media (max-width:1400px) { header .brand, header .lbl { display:none; } header { gap:4px; } header button { padding:4px 6px; }
+  @media (max-width:1100px) { header .tx { display:none; } header #figsel { max-width:150px; } }   /* icons only; names in tooltips */
+  @media (max-width:1250px) { header .brand, header .lbl { display:none; } header { gap:4px; } header button { padding:4px 6px; }
                               body { grid-template-columns: 220px 1fr 300px; } .chip { padding:2px 7px; } .bar { gap:6px; } }
   body.busy main, body.busy aside, body.busy .bar #chips { pointer-events:none; opacity:.55; }
   .tail { margin-left:auto; display:flex; align-items:center; gap:8px; white-space:nowrap; min-width:0; }
@@ -141,16 +148,98 @@
   table.dgrid input.ro { color:var(--ink); background:#f4f6f9; }
   button.mini { padding:0 6px; font-size:12px; margin-left:3px; }
   .tagc { font-size:12px; padding:0 6px; border-radius:3px; background:#fbe9ea; color:var(--red); font-weight:700; }
+  :root {
+    --bg:#F2F3EF; --surface:#FFFFFF; --ink:#191C21; --ink2:#454B55; --line:#D9DCD4;
+    --focus:#2F5AA8; --muted:#6A707A; --rule:var(--line); --blue:var(--focus); --blue-d:var(--focus);
+    --tint:color-mix(in srgb,var(--focus) 9%,var(--surface)); --on-focus:#fff;
+    --f-body:"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    --f-mono:"JetBrains Mono",Consolas,monospace;
+  }
+  :root[data-theme="dark"] {
+    --bg:#111418; --surface:#1B1F25; --ink:#ECEEF1; --ink2:#BFC5CE; --line:#30363F;
+    --focus:#8FB0F0; --muted:#9AA1AB; --red:#F07178; --green-d:#7BC98F; --amber:#e9ba74;
+    --on-focus:#141a26; color-scheme:dark;
+  }
+  body { font-family:var(--f-body); background:var(--bg); }
+  main { background:var(--bg); }
+  header, .bar, aside, .dlg, .cm, .chip, select, button, table.dgrid th, .eye:hover { background:var(--surface); }
+  .eye { background:none; }
+  input, textarea { background:var(--surface); }
+  button, select, .chip, .dlg, .cm, .prop :is(input,textarea,select), .ribbon-group { border-radius:8px; }
+  button.primary, button.primary:hover:not(:disabled), button.on { background:var(--focus); color:var(--on-focus); }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  .ribbon-group { display:flex; gap:4px; align-items:center; flex-wrap:wrap; padding:4px; border:1px solid var(--line); }
+  .ribbon-group .lbl { color:var(--muted); margin-inline:4px; }
+  .note, .cm-key, .hidden .nm { color:var(--muted); }
+  .row.msel, table.dgrid input.ro { background:var(--tint); }
+  .chip.alarm.on, .tag.shape, .tagc { background:color-mix(in srgb,var(--red) 12%,var(--surface)); }
+  aside.right { padding:8px 14px 14px; }
+  aside h3 { color:var(--ink2); padding:0 0 6px; margin:17px 0 8px; }
+  .prop { grid-template-columns:minmax(82px, 2fr) minmax(0, 3fr); }
+  .prop label { color:var(--ink2); }
+  #reader, #zpct, .kv, input[type=number], table.dgrid input { font-family:var(--f-mono); }
+  .field-value, .legend-entry { display:flex; align-items:center; gap:4px; min-width:0; }
+  .field-value input[type=text] { width:100%; min-width:0; padding:3px 7px; border:1px solid var(--line); }
+  .field-value .mini { margin:0; flex:none; }
+  .legend-entry, .export-choices { grid-column:1/-1; }
+  .legend-entry span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .legend-entry button { padding:2px 6px; }
+  .export-choices { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .export-choices label { display:flex; align-items:center; gap:4px; }
+  @media (max-width:900px) {
+    body { grid-template-columns:145px minmax(0, 1fr) minmax(230px, 30%); }
+    #board { padding:16px; }
+    header, .bar { padding-inline:8px; }
+    .tail { flex-wrap:wrap; }
+  }
+/* ---- modes: what a click may change ---- */
+.modes{gap:0!important;padding:0!important;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.modes button{border:0!important;border-radius:0!important;margin:0!important;display:inline-flex;gap:4px;align-items:center}
+.modes button[aria-pressed="true"]{background:var(--mc)!important;color:#fff!important}
+.modes kbd{font:10.5px Consolas,monospace;opacity:.7}
+body[data-mode="view"]{--mc:#5E6470} body[data-mode="layout"]{--mc:#467238} body[data-mode="style"]{--mc:#2F5AA8} body[data-mode="data"]{--mc:#B0503A}
+#stage{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--mc,transparent) 40%,transparent)}
+body:not([data-mode="layout"]) .handle{display:none!important}
+body[data-mode="view"] #props input,body[data-mode="view"] #props select,body[data-mode="view"] #props textarea,body[data-mode="view"] #props button{pointer-events:none;opacity:.55}
+body[data-mode="view"] header [data-ins],body[data-mode="view"] #insChart{opacity:.45;pointer-events:none}
+body[data-mode="data"] #stage{cursor:cell}
+.modenote{margin:0 0 10px;padding:6px 10px;border-radius:8px;font-size:12.5px;color:#fff;background:var(--mc)}
+.valpop{position:fixed;z-index:60;background:var(--surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+  padding:10px 12px;display:grid;gap:6px;min-width:220px;font-size:13px}
+.valpop b{font-size:13.5px}
+.valpop input{font:600 16px Consolas,monospace;padding:4px 8px;border:2px solid var(--mc);border-radius:8px;width:100%}
+.valpop .row{display:flex;gap:6px;justify-content:flex-end}
+.valpop small{color:var(--ink2,#555)}
+
+.fbguide{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,#111418 45%,transparent);padding:16px}
+.fbguide[hidden]{display:none}
+.fbguide .gcard{background:var(--surface,#fff);color:var(--ink,#191C21);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;
+  padding:20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;gap:12px}
+.fbguide h2{margin:0;font-size:20px}
+.fbguide ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.fbguide table{border-collapse:collapse;width:100%;font-size:13px}
+.fbguide td{border-top:1px solid var(--line,#ddd);padding:5px 6px;vertical-align:top}
+.fbguide td:first-child{white-space:nowrap;font-weight:700;font-family:Consolas,monospace;width:1%}
+.fbguide .gfoot{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fbguide .gfoot label{margin-right:auto;font-size:13px;display:flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
 <header>
+  <div class="ribbon-group" role="group" aria-label="图与编辑历史">
   <span class="brand">调图</span>
   <select id="figsel" title="选择图"></select>
-  <span class="sep"></span>
   <button id="undo" class="icon" title="撤销 Ctrl+Z" disabled>↶</button>
   <button id="redo" class="icon" title="重做 Ctrl+Y" disabled>↷</button>
-  <span class="sep"></span>
+  <span class="mt" id="mtime" title="这张图最近一次出图的时间"></span>
+  </div>
+  <div class="ribbon-group modes" role="group" aria-label="模式" id="modes">
+  <button data-m="view" title="查看：点对象看它的属性，什么都不会改（快捷键 1）">查看<kbd>1</kbd></button>
+  <button data-m="layout" title="排版：拖动、缩放、对齐、插入（快捷键 2）">排版<kbd>2</kbd></button>
+  <button data-m="style" title="样式：改颜色、字号、线型、字体等，对象拖不动（快捷键 3）">样式<kbd>3</kbd></button>
+  <button data-m="data" title="数值：点一根柱子直接改它的值，点图表其他地方打开它的数据表（快捷键 4）">数值<kbd>4</kbd></button>
+  </div>
+  <div class="ribbon-group" role="group" aria-label="插入">
   <span class="lbl">插入</span>
   <button data-ins="text" title="插入文字"><span class="ic">T</span><span class="tx">文字</span></button>
   <button data-ins="arrow" title="插入箭头"><span class="ic">→</span><span class="tx">箭头</span></button>
@@ -159,15 +248,21 @@
   <button data-ins="box" title="插入圆角框"><span class="ic">▢</span><span class="tx">框</span></button>
   <button id="insChart" title="在这张图里加一个新图表：选图表类型，粘贴数据，放在想要的位置"><span class="ic">▦</span><span class="tx">图表</span></button>
   <button id="addOverlay" title="打开一张不是用脚本画的图（Origin、R 导出的 SVG，或 PNG），在上面加标注">外部图</button>
-  <span class="sep"></span>
+  </div>
+  <div class="ribbon-group" role="group" aria-label="工具与视图">
   <button id="painter" title="把所选对象的字号、粗细、颜色、线宽刷给别的对象">格式刷</button>
   <button id="consist" title="全稿一致性：检查所有图的分图字母、标题、坐标轴标题、刻度字号是否统一">一致性</button>
   <button id="dataBtn" title="看和改图里的数据，给图表加柱、线、点；模板做的图还能改源数据表和图表类型">数据</button>
+  <button id="themeBtn" title="切换浅色、深色或跟随系统">主题</button>
   <button id="helpBtn" class="icon" title="快捷键与操作说明（?）">?</button>
+  </div>
   <span class="grow"></span>
+  <div class="ribbon-group" role="group" aria-label="保存与导出">
+  <button id="exportBtn" title="设置导出格式">导出</button>
   <button id="discard" disabled title="放弃未保存的调整，回到上次保存的状态">放弃修改</button>
   <button id="resetAll" class="danger" title="清除这张图的全部手动调整">全部还原</button>
   <button id="save" class="primary" disabled title="Ctrl+S">保存并重新出图</button>
+  </div>
 </header>
 <div class="bar"><span class="lbl">点击可选中</span><span id="chips" style="display:flex;gap:6px;flex-wrap:wrap"></span>
   <span class="sep"></span><span id="ovlChip" class="chip alarm">重叠检查</span>
@@ -211,8 +306,38 @@ const setStatus = (s, warn, busy) => { $("status").textContent = s; $("status").
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = (o, k, d) => (o && o[k] !== undefined && o[k] !== null ? o[k] : d);
 const el = (tag, attrs = {}, kids = []) => { const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) k === "text" ? e.textContent = v : k === "html" ? e.innerHTML = v : k.startsWith("on") ? e[k] = v : e.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) k === "text" ? e.textContent = v : k === "html" ? e.innerHTML = v : k.startsWith("on") ? e[k] = v : k === "disabled" ? e.disabled = v : e.setAttribute(k, v);
   kids.forEach(k => e.appendChild(k)); return e; };
+
+// ---- day / night: one setting for every Figure-Best page (fb.theme: system, light, dark) --------------------------
+const FB_THEMES = ["system", "light", "dark"], FB_TN = {system: "跟随系统", light: "日间", dark: "夜间"};
+let fbTheme = (() => { try { return localStorage.getItem("fb.theme") || localStorage.getItem("figure-best-editor-theme") || "system"; } catch (e) { return "system"; } })();
+function fbApplyTheme() {
+  document.documentElement.dataset.theme = fbTheme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : fbTheme;
+  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.textContent = (fbTheme === "dark" ? "☾ " : fbTheme === "light" ? "☀ " : "◐ ") + FB_TN[fbTheme]; b.title = "切换日间 / 夜间 / 跟随系统（快捷键 T）"; });
+}
+function fbNextTheme() { fbTheme = FB_THEMES[(FB_THEMES.indexOf(fbTheme) + 1) % 3]; try { localStorage.setItem("fb.theme", fbTheme); } catch (e) {} fbApplyTheme(); }
+addEventListener("storage", e => { if (e.key === "fb.theme") { fbTheme = e.newValue || "system"; fbApplyTheme(); } });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", fbApplyTheme);
+$("themeBtn").setAttribute("data-theme-btn", ""); $("themeBtn").onclick = fbNextTheme; fbApplyTheme();
+
+// ---- help: a short guide the first time, and every shortcut; ? or F1 opens it again --------------------------------
+function fbGuide(force) {
+  let seen = false; try { seen = localStorage.getItem("fb.guide.editor") === "1"; } catch (e) {}
+  if (seen && !force) return;
+  let g = document.getElementById("fbGuide");
+  if (!g) { g = document.createElement("div"); g.id = "fbGuide"; g.className = "fbguide"; document.body.appendChild(g); }
+  const steps = ["顶部选<b>模式</b>：查看只看不改；排版拖动和缩放；样式改颜色字号字体，对象拖不动；数值点柱子直接改值。", "点图里的对象，右边改它的属性；左边图层列表能选到被挡住的东西；上面一排「点击可选中」决定哪些东西点得到。", "所有改动记在图旁边的 *.tweaks.json，脚本不动；<b>保存并重新出图</b>（Ctrl+S）后生效，随时「全部还原」。", "「数据」看和改图里的数值；「导出」出 300/600/1200 dpi PNG、TIFF、PDF、SVG、EPS。"], keys = [["1 / 2 / 3 / 4", "查看 / 排版 / 样式 / 数值 模式"], ["点击 / Shift+点击", "选中 / 多选"], ["拖动", "移动（排版模式）；按住 Alt 不吸附"], ["数值模式点柱子", "就地改这根柱子的值；点图表其他地方打开数据表"], ["方向键 / Shift+方向键", "微移 0.1 / 0.5 mm（排版模式）"], ["+ / −", "放大 / 缩小所选对象（排版模式）"], ["双击文字", "改文字内容"], ["右键", "颜色、线型、隐藏、还原…"], ["Delete", "隐藏所选；插入的东西直接删除"], ["Ctrl+Z / Ctrl+Y", "撤销 / 重做"], ["Ctrl+S", "保存并重新出图"], ["Ctrl+滚轮、Ctrl+0", "缩放画面 / 整张图放进窗口"], ["T", "日间 / 夜间 / 跟随系统"], ["? 或 F1", "这张指引"], ["Esc", "取消拖动、选择、菜单"]];
+  g.innerHTML = `<div class="gcard" role="dialog" aria-label="使用指引"><h2>图编辑器怎么用</h2><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol>
+    <h3 style="margin:4px 0 0;font-size:15px">快捷键</h3><table>${keys.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <div class="gfoot"><label><input type="checkbox" id="fbGuideOff" ${seen ? "checked" : ""}>下次不再自动显示</label><button id="fbGuideOk">开始使用</button></div></div>`;
+  g.hidden = false;
+  const close = () => { try { localStorage.setItem("fb.guide.editor", document.getElementById("fbGuideOff").checked ? "1" : "0"); } catch (e) {} g.hidden = true; };
+  document.getElementById("fbGuideOff").checked = true;
+  document.getElementById("fbGuideOk").onclick = close; document.getElementById("fbGuideOk").focus();
+  g.onclick = e => { if (e.target === g) close(); };
+  g.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+}
 
 // ---- filter chips --------------------------------------------------------------------------------------------------
 function drawChips() {
@@ -231,6 +356,7 @@ async function loadFigs() {
   figInfo = await fetch("/figs?" + Date.now()).then(r => r.json());
   $("figsel").innerHTML = figInfo.figs.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
   $("figsel").value = figInfo.current;
+  $("mtime").textContent = figInfo.mtime ? "最近修改 " + figInfo.mtime : "";
   document.title = (figInfo.figs.find(f => f[0] === figInfo.current) || [0, ""])[1] + " · 调图";
 }
 function prepEl(g, v) {
@@ -266,7 +392,7 @@ async function load() {
     const it = items[v.key] || (items[v.key] = Object.assign({ own: null, members: [] }, v, { member: undefined }));
     const g = svg.getElementById(id);
     if (v.member !== undefined) { it.members.push(id); if (g) g.dataset.member = v.member; }
-    else it.own = id;
+    else Object.assign(it, v, { own: id });
     if (!g) continue;
     if (v.kind === "shape") {                         // drawn by the editor from its settings; the render is hidden
       [id, ...(v.parts || [])].forEach(p => { const e = svg.getElementById(p); if (e) { e.dataset.keephidden = "1"; e.style.display = "none"; } });
@@ -463,7 +589,7 @@ function previewStyle() {
     }
     if (it.kind === "ticks") {
       const texts = it.members.map(id => svg.getElementById(id)).filter(Boolean);
-      if (c.visible === false) texts.forEach(e => e.style.display = "none");
+      if (c.visible === false || c.tick_labels === false) texts.forEach(e => e.style.display = "none");
       if ((c.weight || "normal") !== (s.weight || "normal")) texts.forEach(e => e.querySelectorAll("text").forEach(t => t.style.fontWeight = c.weight || "normal"));
       if ((c.style || "normal") !== (s.style || "normal")) texts.forEach(e => e.querySelectorAll("text").forEach(t => t.style.fontStyle = c.style || "normal"));
       continue;
@@ -474,7 +600,9 @@ function previewStyle() {
     if (c.visible === false) own.style.display = "none";
     own.querySelectorAll("text").forEach(t => {      // only touch what changed: the style attribute was restored above,
       if ((c.weight || "") !== (s.weight || "")) t.style.fontWeight = c.weight || "normal";   // and clearing a property
-      if ((c.style || "") !== (s.style || "")) t.style.fontStyle = c.style || "normal";       // would drop matplotlib's
+      if ((c.style || "") !== (s.style || "")) t.style.fontStyle = c.style || it.controls?.style || "normal";
+      if (c.font_family !== s.font_family) t.style.fontFamily = c.font_family || cur["fig/figure"]?.figure_font || it.controls?.font_family || "";
+      if (c.text_color !== s.text_color && TEXTY.has(it.kind)) t.style.fill = c.text_color || it.controls?.text_color || "";
       const ha = c.ha || it.ha, sha = s.ha || it.ha;                                          // own anchor and weight
       if (ha && ha !== sha) t.style.textAnchor = ANCHOR[ha];
     });
@@ -490,7 +618,8 @@ function previewStyle() {
   for (const it of Object.values(items)) {           // frames and text borders: hiding is shown at once
     const s = stored[it.key] || {}, c = cur[it.key] || {};
     if (it.kind === "axes" && it.frame) {
-      const want = c.frame || fc.frame || it.frame, sides = it.sides || ["bottom", "left"];
+      const want = c.frame || fc.frame || it.frame;
+      const sides = [c.x_side || it.sides?.[0] || "bottom", c.y_side || it.sides?.[1] || "left"];
       for (const sd of ["left", "right", "top", "bottom"]) {
         const e = svg.getElementById(`${it.own}_sp_${sd}`);
         if (e) e.style.display = want === "none" || (want === "open" && !sides.includes(sd)) ? "none" : "";
@@ -735,6 +864,14 @@ function pick(e) {
   }
   return null;
 }
+function dataPick(e) {                                  // the bar under the pointer, whatever the filter chips say
+  const at = t => { for (let n = t; n && n !== svg; n = n.parentNode) {
+    const v = n.id && ids[n.id];
+    if (v && items[v.key] && items[v.key].datum) return { key: v.key, member: null };
+  } return null; };
+  for (const t of [e.target, ...document.elementsFromPoint(e.clientX, e.clientY)]) { const h = svg.contains(t) && at(t); if (h) return h; }
+  return null;
+}
 function chartAt(e) {                                   // the chart under the pointer, whatever the filter chips say
   return Object.values(items).find(it => { if (it.kind !== "axes") return false;
     const bg = svg.getElementById(it.own + "_bg"), b = bg && bg.getBoundingClientRect();
@@ -756,6 +893,7 @@ function dispName(it) {
   if (it.kind === "shape") return SHAPES[it.shape] || "形状";
   if (TEXTY.has(it.kind)) return one(textOf(it, cur[it.key])) || "（空文字）";
   if (it.kind === "ticks") return (it.axis === "x" ? "横轴" : "纵轴") + "刻度/类别";
+  if (it.controls && Object.hasOwn(it.controls, "error_cap")) return it.name || "误差棒";
   const n = it.key.match(/\/(\d+)$/);
   if (it.added_series) return "＋ " + (it.name || "添加的" + ({ bar: "柱", err: "误差棒", line: "线", band: "误差带", points: "点", area: "面积" }[it.key.split("/").pop()] || ""));
   return it.name || (KINDS[it.kind] + (n ? " " + (+n[1] + 1) : ""));
@@ -1145,6 +1283,155 @@ function shapeProps(it, c) {
     const g2 = el("div", { class: "prop", style: "margin-top:6px" }); g2.append(el("label", { text: "不透明度" }), r); f.appendChild(g2);
   }
 }
+
+const FONT_FAMILIES = ["Arial", "Helvetica", "Times New Roman", "DejaVu Sans", "Microsoft YaHei", "SimSun"];
+const EXPORT_FORMATS = [["png300", "PNG 300 dpi"], ["png600", "PNG 600 dpi"], ["png1200", "PNG 1200 dpi"],
+  ["tiff", "TIFF (LZW)"], ["pdf", "PDF"], ["svg", "SVG"], ["eps", "EPS"]];
+
+function editProperty(c, key, value) {
+  push();
+  if (value === undefined) delete c[key]; else c[key] = value;
+  afterEdit();
+}
+
+function propertyField(box, it, c, key, label, spec = {}) {
+  const base = it.controls[key], current = c[key];
+  const row = el("div", { class: "field-value" });
+  let input;
+  if (spec.choices) {
+    input = el("select", { "aria-label": label });
+    const original = spec.choices.find(([v]) => v === base)?.[1] ?? base;
+    input.append(el("option", { value: "", text: original === undefined || original === null ? "脚本原值" : "脚本原值 · " + original }));
+    spec.choices.forEach(([v, text]) => input.append(el("option", { value: JSON.stringify(v), text })));
+    input.value = current === undefined ? "" : JSON.stringify(current);
+    input.onchange = () => editProperty(c, key, input.value ? JSON.parse(input.value) : undefined);
+  } else {
+    input = el("input", { type: spec.text || spec.color ? "text" : "number", "aria-label": label,
+      placeholder: base === undefined || base === null ? "脚本原值" : String(base), step: spec.step || "any" });
+    input.value = current ?? "";
+    if (spec.color) input.title = "输入 #RRGGBB、matplotlib 颜色名称或 none";
+    const reset = el("button", { class: "mini", text: "↺", title: "还原脚本原值",
+      "aria-label": "还原" + label, disabled: current === undefined, onclick: () => editProperty(c, key, undefined) });
+    input.onchange = () => {
+      const v = input.value;
+      push();
+      if (!v.trim() && !spec.text) delete c[key];
+      else c[key] = spec.text ? v : spec.color ? v.trim() : Number(v);
+      reset.disabled = c[key] === undefined;
+      afterEdit(false);
+    };
+    row.append(input, reset);
+  }
+  if (spec.choices) row.append(input);
+  box.append(el("label", { text: label }), row);
+}
+
+function extraProps(it, c) {
+  const p = it.controls;
+  if (!p) return;
+  const has = key => Object.hasOwn(p, key);
+  const fields = (b, defs) => defs.forEach(([key, label, spec]) => propertyField(b, it, c, key, label, spec));
+  const opts = choices => ({ choices });
+  const same = choices => opts(choices.map(v => [v, v]));
+  const boolean = (yes, no) => opts([[true, yes], [false, no]]);
+  const color = { color: true }, text = { text: true };
+  if (has("figure_font")) {
+    const formats = Array.isArray(c.export) ? c.export : [];
+    fields(section("画布尺寸与字体"), [["figure_font", "全图统一字体", same(FONT_FAMILIES)],
+      ["figure_width", "宽度 mm"], ["figure_height", "高度 mm"], ["wspace", "子图横向间距"], ["hspace", "子图纵向间距"]]);
+    const b = section("导出格式");
+    b.id = "exportPanel";
+    const choices = el("div", { class: "export-choices" });
+    EXPORT_FORMATS.forEach(([v, title]) => {
+      const label = el("label"), checkbox = el("input", { type: "checkbox" });
+      checkbox.checked = formats.includes(v);
+      checkbox.onchange = () => {
+        const chosen = new Set(formats);
+        if (checkbox.checked) chosen.add(v); else chosen.delete(v);
+        editProperty(c, "export", chosen.size ? [...chosen] : undefined);
+      };
+      label.append(checkbox, title); choices.append(label);
+    });
+    b.append(choices);
+    btnRow(b, "", [["导出所选格式", 0, () => { if (formats.length) post("/render", {}); }],
+      ["还原导出选项", 0, () => editProperty(c, "export", undefined)]]);
+    return;
+  }
+  if (has("font_family")) {
+    fields(section("字体与文字框"), [["font_family", "字体", same(FONT_FAMILIES)],
+      ["style", "字形", opts([["normal", "正体"], ["italic", "斜体"], ["oblique", "倾斜体"]])],
+      ["text_color", "文字颜色", color], ["line_spacing", "行距 ×"],
+      ["box_style", "文字框", opts([["none", "无"], ["square", "方角"], ["round", "圆角"]])],
+      ["box_pad", "文字框内边距"], ["box_fill", "文字框填充", color], ["box_edge", "文字框描边", color]]);
+  }
+  if (has("tick_format")) {
+    const decimals = [0, 1, 2, 3, 4].map(n => ["fixed" + n, "固定 " + n + " 位小数"]);
+    fields(section(it.axis === "x" ? "X 轴刻度标签" : "Y 轴刻度标签"), [
+      ["tick_format", "数字格式", opts([["auto", "自动"], ...decimals, ["percent", "百分比"],
+        ["scientific", "科学计数 ×10ⁿ"], ["thousands", "千位分隔"]])],
+      ["rotation", "标签旋转 °"],
+      ["tick_pad", "标签间距 pt"], ["tick_labelsize", "标签字号 pt"],
+      ["tick_length", "刻度长度 pt"], ["tick_width", "刻度线宽 pt"], ["tick_labels", "刻度标签", boolean("显示", "隐藏")]]);
+  }
+  if (has("x_invert")) {
+    fields(section("坐标轴布局"), [["x_invert", "X 轴反向", boolean("反向", "正向")],
+      ["y_invert", "Y 轴反向", boolean("反向", "正向")],
+      ["aspect", "纵横比例", opts([["auto", "自动"], ["equal", "等比例"]])],
+      ["x_labelpad", "X 轴标题间距"], ["y_labelpad", "Y 轴标题间距"],
+      ["x_side", "X 轴位置", opts([["bottom", "下"], ["top", "上"]])],
+      ["y_side", "Y 轴位置", opts([["left", "左"], ["right", "右"]])]]);
+    const b = section("轴线");
+    for (const [side, label] of [["all", "全边"], ["left", "左"], ["right", "右"], ["bottom", "下"], ["top", "上"]]) {
+      fields(b, [["spine_width_" + side, label + "线宽 pt"], ["spine_color_" + side, label + "颜色", color]]);
+    }
+  }
+  if (has("legend_columns")) {
+    fields(section("图例排版"), [["legend_columns", "栏数", { step: 1 }], ["legend_fontsize", "字号 pt"],
+      ["legend_title", "标题", text], ["legend_markerscale", "标记大小 ×"], ["legend_alpha", "框透明度"]]);
+    const b = section("图例条目"), base = p.legend_entries.map((_, i) => i);
+    const order = Array.isArray(c.legend_order) && c.legend_order.length === base.length
+      && new Set(c.legend_order).size === base.length && c.legend_order.every(i => base.includes(i)) ? c.legend_order : base;
+    const hiddenEntries = Array.isArray(c.legend_hidden) ? c.legend_hidden : [];
+    order.forEach((i, pos) => {
+      const hidden = hiddenEntries.includes(i);
+      function move(delta) {
+        const next = [...order];
+        [next[pos], next[pos + delta]] = [next[pos + delta], next[pos]];
+        editProperty(c, "legend_order", next.every((v, j) => v === j) ? undefined : next);
+      }
+      const row = el("div", { class: "legend-entry" });
+      row.append(el("span", { text: p.legend_entries[i] || "（空）" }),
+        el("button", { text: "↑", title: "上移", disabled: pos === 0, onclick: () => move(-1) }),
+        el("button", { text: "↓", title: "下移", disabled: pos === order.length - 1, onclick: () => move(1) }),
+        el("button", { text: hidden ? "显示" : "隐藏", onclick: () => {
+          const next = hidden ? hiddenEntries.filter(j => j !== i) : [...hiddenEntries, i];
+          editProperty(c, "legend_hidden", next.length ? next : undefined);
+        } }));
+      b.append(row);
+    });
+    btnRow(b, "", [["还原条目", 0, () => { push(); delete c.legend_order; delete c.legend_hidden; afterEdit(); }]]);
+  }
+  if (has("edge_color")) {
+    const b = section(it.kind === "scatter" ? "散点标记" : "形状描边与填充");
+    if (has("bar_width")) fields(b, [["bar_width", "柱宽 ×"]]);
+    if (has("hatch")) fields(b, [["hatch", "填充纹理", opts([["", "无"], ...["/", "\\", "x", ".", "o", "-", "+"].map(v => [v, v])])],
+      ["edge_width", "描边线宽 pt"]]);
+    if (has("scatter_size")) fields(b, [["scatter_size", "点面积 pt²"]]);
+    fields(b, [["edge_color", "描边颜色", color]]);
+  }
+  if (has("error_cap")) fields(section("误差棒"), [["error_cap", "端帽尺寸 pt"], ["error_width", "线宽 pt"], ["error_color", "颜色", color]]);
+  if (has("cb_label")) fields(section("色标"), [["cb_label", "标题", text], ["cb_step", "刻度间隔"], ["cb_labelsize", "标题字号 pt"]]);
+  if (has("arrow_style")) fields(section("标注箭头"), [["arrow_style", "箭头样式", same(["->", "-|>", "-[", "fancy", "simple", "wedge"])],
+    ["arrow_head", "箭头尺寸 pt"], ["arrow_connection", "连接", opts([["straight", "直线"], ["arc3", "弧线"], ["angle", "折线"]])],
+    ["arrow_rad", "弧线曲率"]]);
+  if (has("zorder")) {
+    const b = section("绘制顺序");
+    if (has("draw_style")) fields(b, [["draw_style", "线条绘制", opts([["default", "直连"], ["steps-pre", "阶梯（前）"],
+      ["steps-mid", "阶梯（中）"], ["steps-post", "阶梯（后）"]])]]);
+    fields(b, [["zorder", "层级", opts([["front", "置顶"], ["back", "置底"]])]]);
+  }
+}
+
 function drawProps() {
   const P = $("props"); P.innerHTML = "";
   if (multi.size > 1) {
@@ -1175,6 +1462,7 @@ function drawProps() {
         if (nc.toLowerCase() === (fi.background || "#ffffff")) delete o.background; else o.background = nc.toLowerCase(); afterEdit(); }));
       colorSection("全图配色", fi.key, meta.palette || [], "点一个颜色，再选新颜色：整张图里用到它的地方一起改。");
       if (Object.values(items).some(x => x.kind === "axes" && x.frame)) figFrameProps(fi);
+      extraProps(fi, c);
       if (!meta.overlay) upgradeNote(P);
     }
     P.appendChild(el("div", { class: "note", text: "选中对象后在这里改属性。Shift+点击多选。" }));
@@ -1215,7 +1503,7 @@ function drawProps() {
       const pt = fontPt(it, c);
       if (pt) numField(b, "字号 pt", pt, 0.5, v => { const base = it.added ? num(c.add, "size_pt", 7) : it.fontsize; c.size = v / base; }, 1);
       else numField(b, "字号 ×", num(c, "size", 1), 0.05, v => c.size = v || 1);
-      const bold = c.weight === "bold" || (!c.weight && it.weight === "bold"), ital = c.style === "italic";
+      const bold = c.weight === "bold" || (!c.weight && it.weight === "bold"), ital = (c.style ?? it.controls?.style) === "italic";
       const sb = [["B", bold, () => { push(); c.weight = bold ? "normal" : "bold"; afterEdit(); }, "加粗", "font-weight:700"]];
       if (TEXTY.has(it.kind) || it.kind === "ticks" || it.kind === "legend") sb.push(["I", ital, () => { push(); c.style = ital ? "normal" : "italic"; afterEdit(); }, "斜体", "font-style:italic"]);
       btnRow(b, "样式", sb);
@@ -1272,6 +1560,7 @@ function drawProps() {
     if (it.kind === "legend") legendProps(it, c);
     colorSection("颜色", it.key, it.added ? [((c.add || {}).color || "#1b1b1b")] : it.colors, "点一个颜色再选新颜色；只换这一种颜色，其余不变。");
   }
+  extraProps(it, c);
   const b = el("div", { class: "btns", style: "margin-top:14px" });
   b.appendChild(el("button", { text: "还原此对象", onclick: () => { push(); if (it.added) cur[it.key] = { add: clone((stored[it.key] || cur[it.key]).add) }; else cur[it.key] = {}; syncAdded(); afterEdit(); } }));
   if (it.added) b.appendChild(el("button", { class: "danger", text: "删除", onclick: () => { push(); delete cur[it.key]; select(null); syncAdded(); afterEdit(); } }));
@@ -1741,7 +2030,7 @@ async function upgradeNote(box) {                       // the paper's tweak.py 
     inHub ? el("button", { class: "primary", text: "升级这篇论文", style: "margin-top:6px", onclick: () => {
       if (dirtyKeys().length && !confirm("有未保存的调整，升级会放弃它们。继续？")) return;
       location.href = "/?onboard=" + encodeURIComponent(h.folder); } })
-      : el("div", { text: "在论文调图的论文列表里点「接入新论文」，选这个文件夹即可升级。" })]));
+      : el("div", { text: "在 Figure-Best 的论文列表里点「接入新论文」，选这个文件夹即可升级。" })]));
 }
 
 // ---- right-click menu: the common operations on what is under the pointer --------------------------------------
@@ -1830,6 +2119,7 @@ function ctxFor(key, cx, cy) {
       .map(([t, n]) => ({ label: n, fn: () => insert(t, at) })).concat([{ label: "图表…", fn: () => openInsertChart(at) }]) });
     defs.push({ label: "全图风格", sub: PRESETS.map(([n, t, p]) => ({ label: n, title: t, fn: () => figPreset(p) }))
       .concat([null, { label: "去掉所有网格线", fn: () => setAll(["fig/figure"], c => c.grid = "none") }]) });
+    if (items["fig/figure"]?.controls?.export) defs.push({ label: "导出…", fn: () => $("exportBtn").click() });
     const hidden = Object.keys(cur).filter(k => cur[k].visible === false);
     if (hidden.length) defs.push({ label: `显示所有隐藏的对象（${hidden.length}）`, fn: () => setAll(hidden, c => delete c.visible) });
     defs.push(null, { label: "撤销", key: "Ctrl+Z", fn: undo }, { label: "重做", key: "Ctrl+Y", fn: redo });
@@ -1840,6 +2130,16 @@ function ctxFor(key, cx, cy) {
   const texty = keys.every(k => SIZED.has(items[k].kind) || items[k].added && items[k].kind === "text");
   const stroked = keys.filter(k => ["line", "patch", "collection", "scatter"].includes(items[k].kind) && items[k].ls !== undefined && items[k].lw_pt !== 0);
   const ax = !many ? (it.kind === "axes" ? it : axesOf(key)) : null;
+  const orderable = keys.filter(k => items[k].controls && Object.hasOwn(items[k].controls, "zorder"));
+  if (orderable.length) defs.push({ label: "绘制顺序", sub: [["置顶", "front"], ["置底", "back"], ["脚本原值", undefined]]
+    .map(([label, value]) => ({ label, fn: () => setAll(orderable, c => { if (value) c.zorder = value; else delete c.zorder; }) })) });
+  if (!many && it.controls?.font_family) defs.push({ label: "字体", sub: [undefined, ...FONT_FAMILIES]
+    .map(value => ({ label: value || "脚本原值", fn: () => editProperty(curOf(key), "font_family", value) })) });
+  if (!many && it.kind === "ticks" && it.controls) defs.push({ label: "刻度标签", sub: [["显示", true], ["隐藏", false], ["脚本原值", undefined]]
+    .map(([label, value]) => ({ label, fn: () => editProperty(curOf(key), "tick_labels", value) })) });
+  if (!many && it.controls && Object.hasOwn(it.controls, "draw_style")) defs.push({ label: "线条绘制", sub: [
+    ["脚本原值", undefined], ["直连", "default"], ["阶梯（前）", "steps-pre"], ["阶梯（中）", "steps-mid"], ["阶梯（后）", "steps-post"]
+  ].map(([label, value]) => ({ label, fn: () => editProperty(curOf(key), "draw_style", value) })) });
   if (!many && TEXTY.has(it.kind)) defs.push({ label: "编辑文字", key: "双击", fn: () => { select({ key, member: null });
     setTimeout(() => { const t = document.querySelector("#props textarea"); if (t) { t.focus(); t.select(); } }, 0); } });
   if (texty) defs.push({ label: "文字", sub: [
@@ -1905,7 +2205,7 @@ function removeItems(keys) {                            // inserted texts and sh
 }
 stage.addEventListener("contextmenu", e => {
   e.preventDefault();
-  if (drag) return;
+  if (drag || MODE === "view") return;
   const p = pick(e);
   if (p && !multi.has(p.key)) select(p);
   openCtx(e.clientX, e.clientY, ctxFor(p ? p.key : null, e.clientX, e.clientY));
@@ -1918,7 +2218,7 @@ $("layers").addEventListener("contextmenu", e => {
   openCtx(e.clientX, e.clientY, ctxFor(k && items[k] ? k : null, e.clientX, e.clientY));
 });
 stage.addEventListener("dblclick", e => {               // double-click a text to edit it
-  const p = pick(e); if (!p || !TEXTY.has(items[p.key].kind)) return;
+  const p = pick(e); if (!p || !TEXTY.has(items[p.key].kind) || MODE === "view" || MODE === "data") return;
   select(p); setTimeout(() => { const t = document.querySelector("#props textarea"); if (t) { t.focus(); t.select(); } }, 0);
 });
 
@@ -2010,6 +2310,7 @@ function updateButtons() {
   const any = dirtyKeys().length;
   $("save").disabled = !any; $("discard").disabled = !any;
   $("undo").disabled = !undoS.length; $("redo").disabled = !redoS.length;
+  $("exportBtn").disabled = !items["fig/figure"]?.controls?.export;
   if (painter) return;
   if (showOverlap && drawBoxes.nOvl !== undefined) setStatus(`${drawBoxes.nOvl} 处文字重叠` + (any ? `，${any} 处未保存` : ""), drawBoxes.nOvl > 0);
   else if (any) setStatus(`${any} 处未保存`);
@@ -2018,8 +2319,47 @@ function updateButtons() {
 
 // ---- mouse and keyboard --------------------------------------------------------------------------------------------
 const pxToMm = () => PT_MM / svg.getScreenCTM().a;
+let MODE = "layout";
+const MODE_NOTE = {view: "查看模式：点对象只看属性，不会改动任何东西。要改，切到排版、样式或数值。",
+  layout: "排版模式：拖动和缩放对象，插入文字、箭头、框和图表。", style: "样式模式：改颜色、字号、线型、字体；对象拖不动，不会误移。",
+  data: "数值模式：点一根柱子直接改它的值；点图表的其他地方打开这个图表的数据表。改完自动重新出图。"};
+function setMode(m) {
+  if (!MODE_NOTE[m]) return;
+  MODE = m; document.body.dataset.mode = m;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
+  try { localStorage.setItem("ft.mode", m); } catch (e) {}
+  closeValPop(); setStatus(MODE_NOTE[m]);
+  if (typeof drawProps === "function" && sel) drawProps();
+}
+function closeValPop() { const v = document.querySelector(".valpop"); if (v) v.remove(); }
+function openValPop(p, ev) {                           // in-place value of one bar
+  const it = items[p.key], d = it.datum, ax = items[d.axes]; if (!ax) return false;
+  const ser = (ax.series || []).find(x => x.sid === d.sid); if (!ser) return false;
+  const c = curOf(d.axes), base = ser.rows.map(r => r[1]);
+  const now = c.data && c.data[d.sid] && c.data[d.sid].y ? c.data[d.sid].y : base;
+  closeValPop();
+  const pop = el("div", { class: "valpop" });
+  const inp = el("input", { type: "text" }); inp.value = now[d.row];
+  const apply = () => {
+    const v = inp.value.trim(); if (v === "" || isNaN(+v)) { inp.focus(); setStatus("请输入一个数"); return; }
+    if (String(+v) === String(+now[d.row])) { closeValPop(); return; }
+    push(); const y = now.slice(); y[d.row] = +v;
+    c.data = Object.assign({}, c.data || {}, { [d.sid]: Object.assign({}, (c.data || {})[d.sid] || {}, { y }) });
+    closeValPop(); afterEdit(); setStatus(`已把 ${ser.rows[d.row][0]} 改为 ${v}，正在重新出图…`); $("save").click();
+  };
+  pop.append(el("b", { text: `${ser.name || chartName(ax)} · ${ser.rows[d.row][0]}` }),
+    el("small", { text: `脚本里的值 ${base[d.row]}${now !== base ? "，当前 " + now[d.row] : ""}` }), inp,
+    el("div", { class: "row" }, [el("button", { text: "打开整张数据表", onclick: () => { closeValPop(); openData(d.axes); } }),
+      el("button", { text: "取消", onclick: closeValPop }), el("button", { class: "primary", text: "改", onclick: apply })]));
+  inp.onkeydown = e => { if (e.key === "Enter") apply(); if (e.key === "Escape") closeValPop(); e.stopPropagation(); };
+  document.body.appendChild(pop);
+  const x = Math.max(8, Math.min(ev.clientX + 12, innerWidth - 290)), y = Math.max(8, Math.min(ev.clientY + 12, innerHeight - 170));
+  Object.assign(pop.style, { left: x + "px", top: y + "px" }); inp.focus(); inp.select();
+  return true;
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.m));
 function startDrag(e, mode, onHandle) {                // the undo step is taken on the first real move: a click changes nothing
-  if (!sel || e.button !== 0) return;
+  if (!sel || e.button !== 0 || MODE !== "layout") return;
   const keys = mode === "handle" ? [sel.key] : [...multi].filter(k => MOVABLE.has(items[k].kind));
   const start = Object.fromEntries(keys.map(k => { const c = curOf(k);
     return [k, { dx: num(c, "dx_mm", 0), dy: num(c, "dy_mm", 0), dw: num(c, "dw_mm", 0), dh: num(c, "dh_mm", 0), add: clone(c.add || {}) }]; }));
@@ -2049,7 +2389,14 @@ function snap(d, dxPx, dyPx, off) {
 stage.addEventListener("pointerdown", e => {
   if (e.target.classList.contains("handle") || e.button !== 0) return;
   const p = pick(e);
-  if (painter) { if (p) paintOnto(p.key); return; }
+  if (MODE === "data") {                               // values: a bar opens its value, anything else in a chart its table
+    const bar = dataPick(e);
+    if (bar && openValPop(bar, e)) { select(bar); return; }
+    const ax = chartAt(e);
+    if (ax && (ax.series || []).length) { openData(ax.key); return; }
+    setStatus("这里没有可改的数值：点柱子，或点画了数据的图表"); return;
+  }
+  if (painter && MODE !== "view") { if (p) paintOnto(p.key); return; }
   if (!p && !enabled.axes && chartAt(e)) setStatus("要选中整个图表：点左边图层列表里的图表名，或打开上方的「整个图表」");
   if (e.shiftKey) { if (p) select(p, true); return; }
   if (!(p && multi.has(p.key) && multi.size > 1)) select(p);
@@ -2145,8 +2492,12 @@ document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { undo(); e.preventDefault(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === "0") { fit(); e.preventDefault(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { selectAll(); e.preventDefault(); return; }
-  if (e.key === "?" || e.key === "F1") { openHelp(); e.preventDefault(); return; }
+  if (e.key === "?" || e.key === "F1") { fbGuide(true); e.preventDefault(); return; }
+  if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey && !e.altKey) { fbNextTheme(); e.preventDefault(); return; }
+  if (["1", "2", "3", "4"].includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { setMode(["view", "layout", "style", "data"][+e.key - 1]); e.preventDefault(); return; }
+  if (e.key === "Escape") closeValPop();
   if (!sel) return;
+  if (MODE === "view" || MODE === "data") return;     // these modes change nothing from the keyboard
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { duplicateSel(); e.preventDefault(); return; }
   if (e.key === "Delete" || e.key === "Backspace") {
     const sel2 = [...multi].filter(k => items[k] && items[k].kind !== "figure");
@@ -2156,11 +2507,13 @@ document.addEventListener("keydown", e => {
     if (rm.length) removeItems(rm); else { select(null); afterEdit(); }
     e.preventDefault(); return;
   }
+  if ((e.key === "+" || e.key === "=") && MODE !== "layout") return;
   if (e.key === "+" || e.key === "=") { scaleSel(1.05); e.preventDefault(); return; }
+  if ((e.key === "-" || e.key === "_") && MODE !== "layout") return;
   if (e.key === "-" || e.key === "_") { scaleSel(1 / 1.05); e.preventDefault(); return; }
   const s = e.shiftKey ? 0.5 : 0.1;
   const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
-  if (!d) return;
+  if (!d || MODE !== "layout") return;
   const ks = [...multi].filter(k => MOVABLE.has(items[k].kind)); if (!ks.length) return;
   e.preventDefault(); push();
   for (const key of ks) moveMm(key, d[0], d[1]);
@@ -2201,7 +2554,7 @@ function openHelp() {
   D.appendChild(el("table", { class: "grid", html: rows.map(([k, v]) => `<tr><td style="white-space:nowrap;font-weight:700">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") }));
   D.appendChild(el("div", { class: "note", text: "调整存在图旁边的 *.tweaks.json 里，脚本不动；每次重新出图都会自动套用。" }));
 }
-$("helpBtn").onclick = openHelp;
+$("helpBtn").onclick = () => fbGuide(true);
 
 // ---- server --------------------------------------------------------------------------------------------------------
 // every write names the figure this page shows: a second window that opened another figure cannot be saved into
@@ -2246,6 +2599,10 @@ async function post(path, body) {
   lastWarn = "";
 }
 $("save").onclick = () => { const f = document.activeElement; if (f && f.blur) f.blur(); if (!$("save").disabled) post("/save", unsavedOut()); };
+$("exportBtn").onclick = () => {
+  select(null);
+  $("exportPanel")?.scrollIntoView({ block: "start" });
+};
 $("undo").onclick = undo; $("redo").onclick = redo;
 $("addOverlay").onclick = async () => {
   const path = prompt("外部图的完整路径（SVG 或 PNG），例如 D:\\data\\fig_origin.svg：");
@@ -2295,7 +2652,10 @@ stage.addEventListener("pointermove", e => { $("reader").textContent = readAt(e)
 stage.addEventListener("pointerleave", () => { $("reader").textContent = ""; });
 window.addEventListener("resize", () => { if (svg && fitted) fit(); else drawBoxes(); });
 window.addEventListener("beforeunload", e => { if (dirtyKeys().length) { e.preventDefault(); e.returnValue = ""; } });
-loadFigs().then(load).then(updateButtons);
+loadFigs().then(load).then(updateButtons).then(() => {        // the mode last used here, else layout
+  let m = "layout"; try { m = localStorage.getItem("ft.mode") || m; } catch (e) {}
+  setMode(m); setTimeout(() => fbGuide(false), 700);
+});
 </script>
 </body>
 </html>

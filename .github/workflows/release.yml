@@ -20,18 +20,18 @@ jobs:
       - name: smoke test
         shell: pwsh
         run: |
-          $p = Start-Process .\dist\FigureTweak.exe -ArgumentList "--version" -PassThru -Wait
+          $p = Start-Process .\dist\Figure-Best\Figure-Best.exe -ArgumentList "--version" -PassThru -Wait
           if ($p.ExitCode) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
-          name: FigureTweak
-          path: dist/FigureTweak.exe
+          name: Figure-Best
+          path: dist/Figure-Best-windows.zip
       - name: attach to release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view ${{ github.ref_name }} 2>$null
-          if ($LASTEXITCODE) { gh release create ${{ github.ref_name }} --title "FigureTweak ${{ github.ref_name }}" --notes-file docs/RELEASE_NOTES.md }
-          gh release upload ${{ github.ref_name }} dist/FigureTweak.exe --clobber
+          if ($LASTEXITCODE) { gh release create ${{ github.ref_name }} --title "Figure-Best ${{ github.ref_name }}" --notes-file docs/RELEASE_NOTES.md }
+          gh release upload ${{ github.ref_name }} dist/Figure-Best-windows.zip --clobber
         shell: pwsh

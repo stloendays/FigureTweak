@@ -1,6 +1,6 @@
 """House style for the demo figures: a Page laid out in millimetres, saved as svg/pdf/png.
 
-This is the shape FigureTweak understands. "接入新论文" (onboarding) adds two lines to Page.save that call
+This is the shape Figure-Best understands. "接入新论文" (onboarding) adds two lines to Page.save that call
 tweak.apply, puts tweak.py next to this file, and re-renders every make_*.py.
 """
 import os

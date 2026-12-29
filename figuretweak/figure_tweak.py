@@ -22,18 +22,20 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP = (os.sep + ".git" + os.sep, os.sep + "node_modules" + os.sep)
 try:
-    import chart_templates as ct                    # beside this file in FigureTweak; absent from older project copies
+    import chart_templates as ct                    # beside this file in Figure-Best; absent from older project copies
 except ImportError:
     ct = None
 
@@ -165,10 +167,24 @@ class Fig:
             return "ERROR\n%s has no render information; run its script once with the current tweak.py" % self.stem
         # no window (Agg: a plt.show() left in the script must not block), UTF-8 log, a time limit
         env = dict(os.environ, MPLBACKEND="Agg", PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        figure_tweaks = self.tweaks().get("fig/figure")
+        export = isinstance(figure_tweaks, dict) and figure_tweaks.get("export")
         try:
-            r = subprocess.run([m["python"], self.local(m["script"])] + m.get("args", []), cwd=self.local(m.get("cwd")) or self.dir,
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=RENDER_TIMEOUT,
-                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # no console flash under pythonw
+            # Publish editor exports after the script finishes saving its own outputs.
+            with tempfile.TemporaryDirectory(dir=self.dir) if export else nullcontext() as dest:
+                if dest:
+                    env["FIGURE_BEST_EXPORT_DIR"] = dest
+                r = subprocess.run([m["python"], self.local(m["script"])] + m.get("args", []),
+                                   cwd=self.local(m.get("cwd")) or self.dir, capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace", env=env, timeout=RENDER_TIMEOUT,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                exported = []
+                if dest and r.returncode == 0:
+                    pattern = re.escape(self.stem) + r"(?:_(?:300|600|1200)dpi\.png|\.(?:tiff|pdf|svg|eps))"
+                    for p in sorted(pathlib.Path(dest).iterdir()):
+                        if p.is_file() and re.fullmatch(pattern, p.name):
+                            os.replace(p, os.path.join(self.dir, p.name))
+                            exported.append(p.name)
         except subprocess.TimeoutExpired:
             return "ERROR\n%s: the script ran longer than %d s and was stopped" % (self.stem, RENDER_TIMEOUT)
         except OSError as e:                               # the recorded python or folder is gone (venv moved, worktree removed)
@@ -176,6 +192,8 @@ class Fig:
                     "that records the new command." % (self.stem, m.get("python"), e))
         out = (r.stdout + r.stderr).strip().splitlines()
         tw = [l for l in out[:-12] if l.startswith("tweaks: ")]   # what tweak.py reports is always kept
+        if exported:
+            out.append("导出 " + "、".join(exported))
         return ("OK" if r.returncode == 0 else "ERROR %d" % r.returncode) + "\n" + "\n".join(tw + out[-12:])
 
 
@@ -447,7 +465,9 @@ def make_handler(st):
                           "text/html; charset=utf-8")
             elif self.path.startswith("/figs"):
                 st["figs"] = discover(st["root"])
-                self.send(json.dumps({"current": f.id, "figs": [[s, l] for s, l, _ in st["figs"]]},
+                png = f.path(".png")
+                mt = time.strftime("%m-%d %H:%M", time.localtime(os.path.getmtime(png))) if os.path.exists(png) else ""
+                self.send(json.dumps({"current": f.id, "figs": [[s, l] for s, l, _ in st["figs"]], "mtime": mt},
                                      ensure_ascii=False))
             elif self.path.startswith("/svg"):
                 self.send(f.svg_text(), "image/svg+xml; charset=utf-8")

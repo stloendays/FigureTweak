@@ -3,44 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>论文调图</title>
+<title>Figure-Best</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23304c86'/%3E%3Cpath d='M8 23V10m0 13h16' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M11 19l4-5 3 3 5-7' stroke='%23f2b33d' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-  /* same palette as the editor (figure_tweak.html): ink text, Ru blue, one red for alarms */
-  :root { --ink:#1b1b1b; --ink2:#38404f; --line:#c3c8d1; --rule:#e2e6ec; --blue:#5677b5; --blue-d:#304c86;
-          --tint:#e8edf7; --tint2:#f4f6fa; --amber:#a85e24; --amber-t:#fbf0e4; --red:#d9474f; --gold:#f2b33d; }
+  /* Figure-Best: one palette with the flowchart studio -- warm-grey ground, white cards, ink text, one blue for actions */
+  :root { --ink:#191C21; --ink2:#454B55; --line:#D9DCD4; --rule:#E7E9E3; --blue:#3E66B0; --blue-d:#2F5AA8;
+          --tint:#E8EEF8; --tint2:#F2F3EF; --amber:#9A5A23; --amber-t:#FBF0E4; --red:#C8333C; --gold:#E9A93A;
+          --surface:#FFFFFF; --shadow:0 1px 2px rgba(20,24,30,.05),0 8px 24px rgba(20,24,30,.07); color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+          --ink:#ECEEF1; --ink2:#BFC5CE; --line:#30363F; --rule:#262B33; --blue:#8FB0F0; --blue-d:#6F95E0;
+          --tint:#1E2737; --tint2:#111418; --amber:#E0A46A; --amber-t:#2C231C; --red:#F07178; --gold:#E9A93A;
+          --surface:#1B1F25; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark; } }
+  :root[data-theme="dark"] { --ink:#ECEEF1; --ink2:#BFC5CE; --line:#30363F; --rule:#262B33; --blue:#8FB0F0; --blue-d:#6F95E0;
+          --tint:#1E2737; --tint2:#111418; --amber:#E0A46A; --amber-t:#2C231C; --red:#F07178; --gold:#E9A93A;
+          --surface:#1B1F25; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark; }
   * { box-sizing:border-box; }
   html, body { height:100%; }
-  body { margin:0; font:14px/1.5 "Microsoft YaHei", "PingFang SC", Arial, sans-serif; color:var(--ink); background:var(--tint2);
+  body { margin:0; font:14px/1.55 "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; color:var(--ink); background:var(--tint2);
          display:grid; grid-template-rows:auto 1fr; grid-template-columns:320px 1fr; }
   button, input, select { font:inherit; color:inherit; }
-  button { padding:6px 14px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; white-space:nowrap; }
+  button { padding:6px 14px; border:1px solid var(--line); border-radius:6px; background:var(--surface); cursor:pointer; white-space:nowrap; }
   button:hover:not(:disabled) { border-color:var(--blue); background:var(--tint); }
   button.primary { background:var(--blue-d); color:#fff; border-color:var(--blue-d); font-weight:700; }
   button.primary:hover:not(:disabled) { background:#253d6e; }
   button.ghost { border-color:transparent; background:transparent; }
-  button.ghost:hover { border-color:var(--line); background:#fff; }
+  button.ghost:hover { border-color:var(--line); background:var(--surface); }
   button:disabled { opacity:.4; cursor:default; }
   button svg { vertical-align:-3px; margin-right:5px; }
 
-  header { grid-column:1 / 3; display:flex; align-items:center; gap:14px; padding:10px 18px; background:#fff;
+  header { grid-column:1 / 3; display:flex; align-items:center; gap:14px; padding:10px 18px; background:var(--surface);
            border-bottom:1px solid var(--line); }
   .logo { display:flex; align-items:center; gap:10px; margin-right:8px; }
   .logo b { font-size:18px; letter-spacing:.05em; }
   .logo small { display:block; font-size:12px; color:var(--ink2); line-height:1.2; }
   .search { position:relative; flex:0 1 420px; }
   .search input { width:100%; padding:7px 12px 7px 34px; border:1px solid var(--line); border-radius:18px; background:var(--tint2); }
-  .search input:focus { outline:none; border-color:var(--blue); background:#fff; box-shadow:0 0 0 3px var(--tint); }
+  .search input:focus { outline:none; border-color:var(--blue); background:var(--surface); box-shadow:0 0 0 3px var(--tint); }
   .search svg { position:absolute; left:11px; top:9px; }
   .search kbd { position:absolute; right:10px; top:7px; font:12px Consolas, monospace; border:1px solid var(--line);
-                border-radius:4px; padding:0 5px; background:#fff; color:var(--ink2); }
+                border-radius:4px; padding:0 5px; background:var(--surface); color:var(--ink2); }
   .grow { flex:1; }
   #scan { font-size:13px; color:var(--ink2); display:flex; align-items:center; gap:6px; }
   .spin { width:14px; height:14px; border:2px solid var(--tint); border-top-color:var(--blue-d); border-radius:50%;
           animation:spin .8s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
 
-  nav { overflow:auto; background:#fff; border-right:1px solid var(--line); padding:12px 10px 20px; }
+  nav { overflow:auto; background:var(--surface); border-right:1px solid var(--line); padding:12px 10px 20px; }
   nav h2 { font-size:12px; letter-spacing:.08em; margin:4px 8px 8px; color:var(--ink2); }
   .paper { display:flex; gap:12px; padding:10px; border-radius:8px; cursor:pointer; border:1px solid transparent; margin-bottom:4px; }
   .paper:hover { background:var(--tint2); }
@@ -59,7 +67,7 @@
   .resume .x { flex:1; min-width:0; }
   .resume .x div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .resume small { opacity:.9; }
-  .resume button { background:#fff; color:var(--blue-d); border-color:#fff; font-weight:700; }
+  .resume button { background:var(--surface); color:var(--blue-d); border-color:#fff; font-weight:700; }
   .resume button:hover { background:var(--tint); }
   .head { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; }
   .head .x { flex:1; min-width:260px; }
@@ -68,23 +76,23 @@
   .path { font:12px Consolas, monospace; color:var(--ink2); margin-top:6px; word-break:break-all; }
   .acts { display:flex; gap:8px; }
   .vers { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
-  .ver { padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; text-align:left; line-height:1.3; }
+  .ver { padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); cursor:pointer; text-align:left; line-height:1.3; }
   .ver b { display:block; font-size:13px; }
   .ver span { font-size:12px; color:var(--ink2); }
   .ver.on { border-color:var(--blue-d); background:var(--tint); box-shadow:inset 0 0 0 1px var(--blue-d); }
   .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:8px; background:var(--tint); color:var(--blue-d);
          margin-left:6px; font-weight:700; vertical-align:1px; }
-  .ver.on .tag { background:#fff; }
-  select.more { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; max-width:360px; }
+  .ver.on .tag { background:var(--surface); }
+  select.more { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); max-width:360px; }
   h3 { font-size:15px; margin:26px 0 10px; display:flex; align-items:center; gap:8px; }
   h3 .n { font-size:12px; font-weight:400; color:var(--ink2); }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:16px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; cursor:pointer;
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; cursor:pointer;
           transition:transform .12s, box-shadow .12s, border-color .12s; display:flex; flex-direction:column; }
   .card:hover { transform:translateY(-2px); border-color:var(--blue); box-shadow:0 8px 22px rgba(48,76,134,.16); }
-  .card .img { aspect-ratio:4 / 3; background:#fff; display:grid; place-items:center; border-bottom:1px solid var(--rule); padding:8px; position:relative; }
+  .card .img { aspect-ratio:4 / 3; background:var(--surface); display:grid; place-items:center; border-bottom:1px solid var(--rule); padding:8px; position:relative; }
   .card .img::before { content:"生成预览图…"; position:absolute; font-size:13px; color:var(--ink); z-index:0; }   /* under the image until it loads */
-  .card .img img, .card .img .noimg { position:relative; z-index:1; background:#fff; }
+  .card .img img, .card .img .noimg { position:relative; z-index:1; background:var(--surface); }
   .card .img .noimg { padding:6px 16px; }
   .card img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
   .card .open { position:absolute; inset:auto 10px 10px auto; opacity:0; transition:opacity .12s; padding:4px 12px; font-size:13px; }
@@ -107,7 +115,7 @@
   /* onboarding and rename dialogs */
   #modal { position:fixed; inset:0; background:rgba(27,27,27,.38); display:none; place-items:center; z-index:7; padding:16px; }
   #modal.on { display:grid; }
-  .dlg { background:#fff; border-radius:12px; width:min(760px, 100%); max-height:88vh; overflow:auto; padding:22px 26px;
+  .dlg { background:var(--surface); border-radius:12px; width:min(760px, 100%); max-height:88vh; overflow:auto; padding:22px 26px;
          box-shadow:0 20px 60px rgba(0,0,0,.25); }
   .dlg h2 { margin:0 0 4px; font-size:19px; }
   .dlg .lead { color:var(--ink2); margin-bottom:14px; word-break:break-all; }
@@ -134,7 +142,7 @@
   .purp button { padding:4px 12px; border-radius:16px; font-size:13px; }
   .purp button.on { background:var(--blue-d); color:#fff; border-color:var(--blue-d); }
   .tgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
-  .tcard { border:1px solid var(--line); border-radius:10px; overflow:hidden; cursor:pointer; background:#fff;
+  .tcard { border:1px solid var(--line); border-radius:10px; overflow:hidden; cursor:pointer; background:var(--surface);
            transition:transform .12s, box-shadow .12s, border-color .12s; }
   .tcard:hover { transform:translateY(-2px); border-color:var(--blue); box-shadow:0 8px 22px rgba(48,76,134,.16); }
   .tcard .img { aspect-ratio:4 / 3; display:grid; place-items:center; padding:6px; border-bottom:1px solid var(--rule); }
@@ -151,9 +159,9 @@
   .form input[type=checkbox] { justify-self:start; width:16px; height:16px; }
   .ttab { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
   .ttab th, .ttab td { border:1px solid var(--line); padding:2px 6px; text-align:left; white-space:nowrap; max-width:140px; overflow:hidden; text-overflow:ellipsis; }
-  .ttab th { background:#fff; font-weight:700; }
+  .ttab th { background:var(--surface); font-weight:700; }
   .ttab th i { font-style:normal; font-weight:400; font-size:11px; color:var(--blue-d); margin-left:4px; }
-  .pv { border:1px solid var(--line); border-radius:10px; background:#fff; min-height:260px; display:grid; place-items:center; padding:10px; position:relative; }
+  .pv { border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:260px; display:grid; place-items:center; padding:10px; position:relative; }
   .pv img { max-width:100%; max-height:52vh; }
   .pv .busy { position:absolute; inset:0; background:rgba(255,255,255,.8); display:none; place-items:center; }
   .pv.busy .busy { display:grid; }
@@ -162,6 +170,78 @@
   .note { font-size:12.5px; color:var(--ink2); margin-top:6px; }
   textarea.paste { width:100%; height:110px; font:12px Consolas, monospace; border:1px solid var(--line); border-radius:6px; padding:6px; margin-top:6px; }
   @media (max-width: 860px) { body { grid-template-columns:1fr; grid-template-rows:auto auto 1fr; } nav { max-height:34vh; border-right:none; border-bottom:1px solid var(--line); } .logo small { display:none; } }
+
+
+.fbguide{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:color-mix(in srgb,#111418 45%,transparent);padding:16px}
+.fbguide[hidden]{display:none}
+.fbguide .gcard{background:var(--surface,#fff);color:var(--ink,#191C21);border-radius:16px;max-width:620px;width:100%;max-height:88vh;overflow:auto;
+  padding:20px 24px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;gap:12px}
+.fbguide h2{margin:0;font-size:20px}
+.fbguide ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.fbguide table{border-collapse:collapse;width:100%;font-size:13px}
+.fbguide td{border-top:1px solid var(--line,#ddd);padding:5px 6px;vertical-align:top}
+.fbguide td:first-child{white-space:nowrap;font-weight:700;font-family:Consolas,monospace;width:1%}
+.fbguide .gfoot{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fbguide .gfoot label{margin-right:auto;font-size:13px;display:flex;gap:6px;align-items:center}
+  #scan { white-space:nowrap; }
+  @media (max-width:1400px) { .logo small { display:none; } header button.ghost { padding:6px 9px; } }
+  /* ---- figure types ---- */
+  .ftype { font-size:11px; padding:0 8px; border-radius:999px; font-weight:700; background:var(--tint); color:var(--blue-d); }
+  .t-bar { --tc:#3E66B0; } .t-line { --tc:#467238; } .t-scatter { --tc:#8A5638; } .t-dist { --tc:#6B5B95; } .t-heat { --tc:#B0503A; }
+  .t-compose { --tc:#2C7A7B; } .t-schematic { --tc:#5E6470; } .t-combo { --tc:#191C21; } .t-other { --tc:#5E6470; }
+  .ftype[class*="t-"] { background:color-mix(in srgb, var(--tc) 14%, var(--surface)); color:color-mix(in srgb, var(--tc) 80%, var(--ink)); }
+  .tfilter { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:18px 0 0; font-size:13px; color:var(--ink2); }
+  .tfilter .tf { padding:3px 11px; border-radius:999px; font-size:12.5px; }
+  .tfilter .tf.on { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  .tfilter .tf[class*="t-"]:not(.on) { border-color:color-mix(in srgb, var(--tc) 40%, var(--line)); }
+  .trule { border-top:1px solid var(--rule); padding-top:8px; margin-top:10px; }
+  .trule h4 small { font-weight:400; color:var(--ink2); margin-left:6px; }
+  .tw { font-size:13px; margin:4px 0; }
+  ul.rules { margin:4px 0 6px; padding-left:18px; }
+  ul.rules li { font:13px/1.6 "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .exs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .ex { display:grid; gap:3px; padding:4px; border-radius:10px; width:128px; white-space:normal; font-size:11.5px; text-align:center; }
+  .ex img { width:100%; height:80px; object-fit:contain; background:#fff; border-radius:6px; }
+  .mini { padding:2px 9px; font-size:12px; border-radius:999px; }
+  /* ---- 2.0 polish ---- */
+  header { padding:10px 20px; gap:16px; box-shadow:0 1px 0 var(--rule); }
+  .logo b { font-size:19px; font-weight:900; letter-spacing:.02em; }
+  button { border-radius:9px; transition:border-color .12s, background .12s; }
+  button.primary { background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  button.primary:hover:not(:disabled) { background:var(--ink2); border-color:var(--ink2); }
+  .search input { border-radius:10px; background:var(--tint2); }
+  .search input:focus { background:var(--surface); }
+  nav { padding:14px 12px 20px; }
+  nav h2 { text-transform:none; letter-spacing:.04em; font-weight:700; }
+  .paper { border-radius:12px; padding:10px 12px; transition:background .12s; }
+  .paper.on { background:var(--tint); border-color:color-mix(in srgb, var(--blue-d) 35%, transparent); }
+  .av { border-radius:11px; font-weight:900; box-shadow:inset 0 -2px 0 rgba(0,0,0,.12); }
+  main { padding:26px 32px 48px; }
+  .resume { background:var(--surface); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:14px; }
+  .resume svg circle, .resume svg path { stroke:var(--blue-d); }
+  .resume small { color:var(--ink2); opacity:1; }
+  .resume button { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+  .resume button:hover { background:var(--ink2); }
+  h1 { font-size:26px; font-weight:900; letter-spacing:.01em; }
+  h3 { font-size:15px; font-weight:900; margin:30px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--rule); }
+  .ver { border-radius:10px; }
+  .ver.on { border-color:var(--blue-d); background:var(--tint); box-shadow:none; }
+  .grid { grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:18px; }
+  .card, .tcard { border-radius:14px; border-color:var(--line); box-shadow:var(--shadow); }
+  .card:hover, .tcard:hover { transform:translateY(-3px); border-color:var(--blue-d); box-shadow:0 14px 32px rgba(20,24,30,.13); }
+  .card .img { background:var(--surface); }
+  .card .img img { background:#fff; border-radius:6px; }
+  .card.flow .img { background:linear-gradient(180deg, var(--tint2), var(--surface)); }
+  .card .cap b { font-size:14.5px; }
+  .badge { border-radius:999px; }
+  .dlg { border-radius:16px; background:var(--surface); }
+  #veil { background:color-mix(in srgb, var(--tint2) 85%, transparent); }
+  mark { background:color-mix(in srgb, var(--gold) 45%, transparent); }
+  .tplrow { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:12px 0 4px; }
+  .tpl { display:grid; gap:2px; text-align:left; padding:10px 12px; border-radius:12px; white-space:normal; }
+  .tpl b { font-size:14px; }
+  .tpl small { font-size:12px; color:var(--ink2); line-height:1.4; }
+  .tpl.on { border-color:var(--blue-d); background:var(--tint); box-shadow:inset 0 0 0 1px var(--blue-d); }
 </style>
 </head>
 <body>
@@ -170,7 +250,7 @@
     <svg width="34" height="34" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#304c86"/>
       <path d="M8 23V10m0 13h16" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
       <path d="M11 19l4-5 3 3 5-7" stroke="#f2b33d" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><b>论文调图</b><small>选一篇论文、一张图，进入图层编辑器</small></div>
+    <div><b>Figure-Best</b><small>选一篇论文、一张图，进入图层编辑器</small></div>
   </div>
   <label class="search">
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#38404f" stroke-width="1.7"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
@@ -181,6 +261,8 @@
   <button id="rescan" class="ghost" title="重新扫描所有文件夹"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>刷新</button>
   <button id="onb" class="primary" title="让一篇论文的图可以在这里编辑"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2.5v11M2.5 8h11"/></svg>接入新论文</button>
   <button id="addf" class="ghost" title="把另一个文件夹加入扫描"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1.5 4.5v8h13v-7H8L6.5 3.5h-5zM8 7v4M6 9h4"/></svg>添加文件夹</button>
+  <button id="themeT" class="ghost" data-theme-btn></button>
+  <button id="helpT" class="ghost" title="使用指引和快捷键（?）">? 帮助</button>
   <button id="quit" class="ghost" title="关闭编辑器服务"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1.5v6M4.3 3.8a5.5 5.5 0 1 0 7.4 0"/></svg>退出</button>
 </header>
 <nav><h2>论文</h2><div id="papers"></div><div class="navfoot" id="roots"></div></nav>
@@ -230,7 +312,7 @@ function matches(p, q) {
       || p.versions.some(v => (v.name + " " + v.branch).toLowerCase().includes(q) || v.figs.some(f => (f.label + " " + f.stem).toLowerCase().includes(q)));
 }
 
-const HUB_GONE = "论文调图的后台已退出，请关闭这个窗口，再双击桌面上的「论文调图」重新打开。";
+const HUB_GONE = "Figure-Best 的后台已退出，请关闭这个窗口，再双击桌面上的「Figure-Best」重新打开。";
 async function refresh(rescan) {
   try {
     data = await fetch("/hub/papers" + (rescan ? "?rescan=1" : "")).then(r => r.json());
@@ -250,7 +332,7 @@ function render() {
     : data.scan_time ? "上次扫描 " + esc(ago(data.scan_time)) : "";
   $("rescan").disabled = !!data.scanning;
   $("roots").innerHTML = "<b>扫描范围</b>" + (data.roots || []).map(r => `<div>${esc(r)}</div>`).join("")
-    + `<div class="ver-foot">FigureTweak 论文调图 v${esc(data.version || "")}</div>`;
+    + `<div class="ver-foot">Figure-Best v${esc(data.version || "")}</div>`;
   const list = data.papers.filter(p => matches(p, q));
   if (!data.papers.find(p => p.id === selPaper)) selPaper = data.papers[0] && data.papers[0].id;
   if (q && list.length && !list.find(p => p.id === selPaper)) selPaper = list[0].id;
@@ -291,11 +373,17 @@ function renderMain(p, q) {
       <div class="path">${esc(v.roots.join("   ·   "))}</div></div>
       <div class="acts"><button id="reveal"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1.5 4.5v8h13v-7H8L6.5 3.5h-5z"/></svg>打开文件夹</button>
       <button id="newFig" title="选一种图表，导入数据，生成一张新的可编辑的图"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 14V2m0 12h12M5 11V8m3 3V5m3 6V7"/></svg>新建图表</button>
-      <button class="primary" id="openFirst">打开编辑器 →</button></div></div>`;
+      <button id="newFlow" title="新建一张能点开看细节的流程图（HTML）"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="3" cy="4" r="1.8"/><circle cx="13" cy="12" r="1.8"/><path d="M4.8 4H9a2 2 0 0 1 2 2v4.2"/></svg>新建流程图</button>
+      ${v.figs.length ? '<button class="primary" id="openFirst">打开编辑器 →</button>' : ""}</div></div>`;
   if (p.versions.length > 1) html += `<div class="vers">${shown.map(vbtn).join("")}${others.length ? `<select class="more" id="moreVer">
       <option value="">其他 ${others.length} 个版本…</option>${others.map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(x.branch)} · ${esc(ago(x.mtime))}</option>`).join("")}</select>` : ""}</div>`;
+  const counts = {}; v.figs.forEach(f => counts[f.ftype] = (counts[f.ftype] || 0) + 1);
+  if (v.figs.length) html += `<div class="tfilter"><span>按图型看：</span><button class="tf${!typeFilter ? " on" : ""}" data-tf="">全部 ${v.figs.length}</button>${
+    Object.keys(TYPE_NAMES).filter(t => counts[t]).map(t => `<button class="tf t-${t}${typeFilter === t ? " on" : ""}" data-tf="${t}">${esc(TYPE_NAMES[t])} ${counts[t]}</button>`).join("")}
+    <button class="ghost" id="typeRules">图型规则 →</button></div>`;
   const groups = {};
-  v.figs.filter(f => !q || (f.label + " " + f.stem).toLowerCase().includes(q) || (p.name + " " + p.subtitle).toLowerCase().includes(q))
+  v.figs.filter(f => !typeFilter || f.ftype === typeFilter)
+    .filter(f => !q || (f.label + " " + f.stem).toLowerCase().includes(q) || (p.name + " " + p.subtitle).toLowerCase().includes(q))
     .forEach(f => (groups[group(f.label)] = groups[group(f.label)] || []).push(f));
   const order = ["正文图 Main", "扩展数据图 Extended Data", "补充图 Supplementary", "其他图"];
   html += order.filter(g => groups[g]).map(g => `<h3>${g}<span class="n">${groups[g].length} 张</span></h3><div class="grid">${groups[g].map(f => `
@@ -303,17 +391,68 @@ function renderMain(p, q) {
         <div class="img"><img loading="lazy" src="/hub/thumb?id=${f.id}&t=${Math.round(f.mtime)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'没有预览图'}))">
           <button class="primary open">编辑</button></div>
         <div class="cap"><b>${hl(f.label, q)}</b><div>${f.label !== (f.fid || f.stem) ? `<code>${hl(f.fid || f.stem, q)}</code>` : ""}
+          ${f.ftype ? `<span class="ftype t-${f.ftype}" title="${esc(typePanels(f))}">${esc(TYPE_NAMES[f.ftype] || "")}${f.guess ? "（推断）" : ""}</span>` : ""}
           ${f.edits ? `<span class="badge">已调 ${f.edits} 处</span>` : ""}<span>${esc(ago(f.mtime))}</span></div></div>
-      </div>`).join("")}</div>`).join("") || '<div class="empty">这个版本里没有匹配的图</div>';
+      </div>`).join("")}</div>`).join("") || ((v.flows || []).length ? "" : '<div class="empty">这个版本里没有匹配的图</div>');
+  const flows = (v.flows || []).filter(f => !q || (f.title + " " + f.stem).toLowerCase().includes(q));
+  if (flows.length) html += `<h3>流程图<span class="n">${flows.length} 张 · 点开可拖动、改字，保存后同时更新网页</span></h3><div class="grid">${flows.map(f => `
+      <div class="card flow" data-flow="${f.id}" title="${esc(f.path)}">
+        <div class="img"><img loading="lazy" src="/hub/flow_thumb?id=${f.id}&t=${Math.round(f.mtime)}" alt=""><button class="primary open">编辑</button></div>
+        <div class="cap"><b>${hl(f.title, q)}</b><div><code>${hl(f.stem, q)}</code><span>${esc(ago(f.mtime))}</span></div></div>
+      </div>`).join("")}</div>`;
   m.innerHTML = html;
   bindResume(lastV, lastF);
   m.querySelectorAll(".ver").forEach(b => b.onclick = () => pickVer(p, b.dataset.v));
   if ($("moreVer")) $("moreVer").onchange = e => e.target.value && pickVer(p, e.target.value);
-  m.querySelectorAll(".card").forEach(c => c.onclick = () => openFig(v.id, c.dataset.f));
-  $("openFirst").onclick = () => openFig(v.id, v.figs[0].id);
+  m.querySelectorAll(".card[data-f]").forEach(c => c.onclick = () => openFig(v.id, c.dataset.f));
+  m.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { typeFilter = b.dataset.tf; render(); });
+  if ($("typeRules")) $("typeRules").onclick = () => showTypeRules(p, v);
+  m.querySelectorAll(".card[data-flow]").forEach(c => c.onclick = () => { location.href = "/flow?id=" + c.dataset.flow; });
+  if ($("openFirst")) $("openFirst").onclick = () => openFig(v.id, v.figs[0].id);
+  $("newFlow").onclick = () => newFlow(v);
   $("newFig").onclick = () => newFigure(p, v);
   $("reveal").onclick = () => fetch("/hub/reveal", { method: "POST", body: JSON.stringify({ version: v.id }) });
   $("rename").onclick = () => renamePaper(p);
+}
+// ---- figure types (图型): what each figure shows, and the rules for choosing and drawing each type ----------------
+const TYPE_NAMES = {bar: "柱状图", line: "折线与趋势", scatter: "散点与相关", dist: "分布与不确定性", heat: "热图与矩阵",
+                    compose: "组成与占比", schematic: "示意图", combo: "组合图", other: "其他"};
+let typeFilter = "";
+const typePanels = f => (f.panels || []).map(([l, t]) => (l ? l + "：" : "") + (TYPE_NAMES[t] || t)).join("  ") || "没有画数据的坐标轴";
+async function showTypeRules(p, v) {
+  const r = await fetch("/hub/figure_types").then(r => r.json()).catch(() => null);
+  if (!r) { toast("读不到图型规则", true); return; }
+  const tpl = await fetch("/hub/templates").then(r => r.json()).catch(() => ({templates: []}));
+  modal(`<h2>图型规则</h2><div class="lead">${esc(p.name)} 的 ${v.figs.length} 张图按画了什么自动分类（读每张图的 keys 文件）。加新图时先定图型，再从下面的模板或本稿已有的同类图起步。</div>
+    <h4>所有图型通用</h4><ul class="rules">${r.general.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${r.types.map(t => { const ex = v.figs.filter(f => f.ftype === t.id), tp = tpl.templates.filter(x => t.purposes.includes(x.purpose));
+      return `<div class="trule"><h4><span class="ftype t-${t.id}">${esc(t.name)}</span> <small>本稿 ${ex.length} 张</small></h4>
+        <div class="tw"><b>什么时候用：</b>${esc(t.when)}${t.data ? `　<b>数据：</b>${esc(t.data)}` : ""}</div>
+        <ul class="rules">${t.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${ex.length ? `<div class="exs">${ex.slice(0, 6).map(f => `<button class="ex" data-open="${f.id}" title="${esc(typePanels(f))}"><img src="/hub/thumb?id=${f.id}&t=${Math.round(f.mtime)}" alt=""><span>${esc(f.label)}</span></button>`).join("")}</div>` : ""}
+        ${tp.length ? `<div class="tw">新建这类图可用的模板：${tp.map(x => `<button class="mini" data-tpl="${x.id}">${esc(x.name)}</button>`).join(" ")}</div>` : ""}</div>`; }).join("")}
+    <div class="foot"><button onclick="closeModal()">关闭</button></div>`);
+  document.querySelectorAll("#dlg [data-open]").forEach(b => b.onclick = () => { closeModal(); openFig(v.id, b.dataset.open); });
+  document.querySelectorAll("#dlg [data-tpl]").forEach(b => b.onclick = () => { closeModal(); newFigure(p, v).then(() => pickTemplate && pickTemplate(b.dataset.tpl)); });
+  $("dlg").classList.add("wide");
+}
+function newFlow(v) {
+  modal(`<h2>新建流程图</h2><div class="lead">选一个模板起步，存成 <code>flows/名称.flow.json</code> 和同名 HTML，随后打开编辑器。</div>
+    <div id="nfTpl" class="tplrow"></div>
+    <label style="display:grid;gap:4px;margin:12px 0">标题<input id="nfTitle" value="新流程图"></label>
+    <label style="display:grid;gap:4px;margin:12px 0">文件名（字母、数字、下划线）<input id="nfStem" value="flow_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}"></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button onclick="closeModal()">取消</button><button class="primary" id="nfGo">新建并打开</button></div>`);
+  let tpl = "lanes";
+  fetch("/hub/flow/templates").then(r => r.json()).then(r => {
+    $("nfTpl").innerHTML = r.templates.map(t => `<button type="button" class="tpl${t.id === tpl ? " on" : ""}" data-t="${t.id}"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join("");
+    $("nfTpl").querySelectorAll(".tpl").forEach(b => b.onclick = () => { tpl = b.dataset.t; $("nfTpl").querySelectorAll(".tpl").forEach(x => x.classList.toggle("on", x === b)); });
+  });
+  $("nfGo").onclick = async () => {
+    const r = await fetch("/hub/flow/new", { method: "POST", body: JSON.stringify({ version: v.id, stem: $("nfStem").value, title: $("nfTitle").value, template: tpl }) })
+      .then(r => r.json()).catch(() => ({ error: "编辑器服务没有响应" }));
+    if (r.ok) { location.href = "/flow?id=" + r.id; return; }
+    toast(r.error || "没建成", true);
+  };
 }
 function bindResume(v, f) { if ($("resume")) $("resume").onclick = () => openFig(v.id, f.id); }
 function pickVer(p, id) { selVer[p.id] = id; store.set("hub.ver", JSON.stringify(selVer)); render(); }
@@ -573,7 +712,44 @@ $("q").onkeydown = e => {
   if (e.key === "Escape") { $("q").value = ""; render(); }
   if (e.key === "Enter") { const c = document.querySelector(".card"); if (c) c.click(); }
 };
-document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); } });
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === "/" && document.activeElement !== $("q")) { e.preventDefault(); $("q").focus(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || $("modal").className) return;
+  if (e.key === "?" || e.key === "F1") { e.preventDefault(); fbGuide(true); }
+  else if (e.key.toLowerCase() === "r") $("rescan").click();
+  else if (e.key.toLowerCase() === "t") fbNextTheme();
+});
+// ---- day / night: one setting for every Figure-Best page (fb.theme: system, light, dark) --------------------------
+const FB_THEMES = ["system", "light", "dark"], FB_TN = {system: "跟随系统", light: "日间", dark: "夜间"};
+let fbTheme = (() => { try { return localStorage.getItem("fb.theme") || localStorage.getItem("figure-best-editor-theme") || "system"; } catch (e) { return "system"; } })();
+function fbApplyTheme() {
+  if (fbTheme === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = fbTheme;
+  document.querySelectorAll("[data-theme-btn]").forEach(b => { b.textContent = (fbTheme === "dark" ? "☾ " : fbTheme === "light" ? "☀ " : "◐ ") + FB_TN[fbTheme]; b.title = "切换日间 / 夜间 / 跟随系统（快捷键 T）"; });
+}
+function fbNextTheme() { fbTheme = FB_THEMES[(FB_THEMES.indexOf(fbTheme) + 1) % 3]; try { localStorage.setItem("fb.theme", fbTheme); } catch (e) {} fbApplyTheme(); }
+addEventListener("storage", e => { if (e.key === "fb.theme") { fbTheme = e.newValue || "system"; fbApplyTheme(); } });
+
+// ---- help: a short guide the first time, and every shortcut; ? or F1 opens it again --------------------------------
+function fbGuide(force) {
+  let seen = false; try { seen = localStorage.getItem("fb.guide.hub") === "1"; } catch (e) {}
+  if (seen && !force) return;
+  let g = document.getElementById("fbGuide");
+  if (!g) { g = document.createElement("div"); g.id = "fbGuide"; g.className = "fbguide"; document.body.appendChild(g); }
+  const steps = ["左边选一篇论文（每个 git 工作区是一个版本），中间是它的图：<b>点图进入编辑器</b>，卡片上写着图型和最近修改时间。", "「按图型看」筛选柱状图、折线、散点等；「图型规则」看每类怎么画，以及本稿已有的例子。", "「新建图表」从 43 种模板生成一张新图；「新建流程图」打开流程图工作台。", "还没接入的论文点「接入新论文」，选它的图文件夹，一步完成。"], keys = [["/", "搜索论文、图号或文件名"], ["R", "重新扫描"], ["T", "切换日间 / 夜间 / 跟随系统"], ["? 或 F1", "这张指引"], ["Esc", "关闭对话框"]];
+  g.innerHTML = `<div class="gcard" role="dialog" aria-label="使用指引"><h2>欢迎使用 Figure-Best</h2><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol>
+    <h3 style="margin:4px 0 0;font-size:15px">快捷键</h3><table>${keys.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>
+    <div class="gfoot"><label><input type="checkbox" id="fbGuideOff" ${seen ? "checked" : ""}>下次不再自动显示</label><button id="fbGuideOk">开始使用</button></div></div>`;
+  g.hidden = false;
+  const close = () => { try { localStorage.setItem("fb.guide.hub", document.getElementById("fbGuideOff").checked ? "1" : "0"); } catch (e) {} g.hidden = true; };
+  document.getElementById("fbGuideOff").checked = true;
+  document.getElementById("fbGuideOk").onclick = close; document.getElementById("fbGuideOk").focus();
+  g.onclick = e => { if (e.target === g) close(); };
+  g.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+}
+
+$("themeT").onclick = fbNextTheme; $("helpT").onclick = () => fbGuide(true);
+fbApplyTheme(); setTimeout(() => fbGuide(false), 600);
 $("rescan").onclick = () => refresh(true);
 $("addf").onclick = async () => {
   toast("请在弹出的窗口里选择文件夹");
@@ -581,7 +757,7 @@ $("addf").onclick = async () => {
   if (r.ok) { toast("已加入扫描：" + r.path); refresh(false); } else if (r.error) toast(r.error, true);
 };
 $("quit").onclick = async () => {
-  if (!confirm("退出论文调图？已保存的调整都在各论文的 *.tweaks.json 里。")) return;
+  if (!confirm("退出 Figure-Best？已保存的调整都在各论文的 *.tweaks.json 里。")) return;
   await fetch("/hub/quit", { method: "POST", body: "{}" }).catch(() => {});
   $("veilText").textContent = "已退出，可以关闭这个窗口。"; $("veil").className = "on";
   setTimeout(() => window.close(), 400);

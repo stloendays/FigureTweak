@@ -1,16 +1,16 @@
 ---
 name: figure-tweak
-description: Make code-generated matplotlib paper figures hand-editable in the FigureTweak (论文调图) browser editor, and drive it — onboard a paper's figure folder, keep figures editable when writing or changing figure scripts, open a paper or a figure, label figures with the manuscript's numbers, and debug editor problems (text that will not edit, a figure missing from the list, a preview that looks wrong). Use for 调图, 图层编辑器, 手动微调论文图, 论文调图, FigureTweak, make this figure editable, tweaks.json, tweak_keys.json, figure_labels.json.
+description: Make code-generated matplotlib paper figures hand-editable in the Figure-Best (论文调图) browser editor, and drive it — onboard a paper's figure folder, keep figures editable when writing or changing figure scripts, open a paper or a figure, label figures with the manuscript's numbers, and debug editor problems (text that will not edit, a figure missing from the list, a preview that looks wrong). Use for 调图, 图层编辑器, 手动微调论文图, 论文调图, Figure-Best, 流程图, 流程图工作台, flowchart, flow.json, make this figure editable, tweaks.json, tweak_keys.json, figure_labels.json.
 ---
 
-# FigureTweak (论文调图)
+# Figure-Best (formerly FigureTweak / 论文调图)
 
-FigureTweak lets a person adjust finished matplotlib figures by hand in a browser (layers, properties, colours,
+Figure-Best lets a person adjust finished matplotlib figures by hand in a browser (layers, properties, colours,
 drag and drop; BioRender-like) while the figure script stays the single source. Hand edits are stored as data in
 `<stem>.tweaks.json` next to the figure and re-applied on every render, so rerunning the script never loses them.
 
-Program: `FigureTweak.exe` from the GitHub releases of this repository, or `pythonw figuretweak/figure_hub.py` from a
-checkout. It opens a start page listing every paper on the machine whose figures are editable, with thumbnails.
+Program: `Figure-Best.exe` (2.0 renamed it from FigureTweak; on this machine `D:\Tools\Figure-Best\Figure-Best.exe`, a folder
+build from the releases' `Figure-Best-windows.zip`), or `pythonw figuretweak/figure_hub.py` from a checkout. It opens a start page listing every paper on the machine whose figures are editable, with thumbnails.
 
 ## How a figure becomes editable
 
@@ -30,7 +30,7 @@ def save(self, here, stem, rerun_args=None):
 that file exists.
 
 **Onboard a paper in one step**: start page → 接入新论文 → choose the folder holding `style.py` (the module with
-`class Page`) and the figure scripts. Or drop that folder on `FigureTweak.exe`. Onboarding inserts the two lines
+`class Page`) and the figure scripts. Or drop that folder on `Figure-Best.exe`. Onboarding inserts the two lines
 above, puts `tweak.py` next to `style.py`, reruns every script that saves through the Page with the chosen Python,
 compares each PNG with the previous one pixel by pixel, and writes `figure_labels.json`. Expect "所有原有 PNG 逐像素一致".
 A PNG that changed means the script is not deterministic or the old PNG was stale; look before committing.
@@ -58,7 +58,7 @@ Scripts that call `savefig` directly are listed, not changed. Convert them to a 
 - **Run the script as a file** (`python make_fig.py`), not through `-c`, `exec` or a notebook: the keys file records
   the script, and the editor re-renders by running it.
 
-## Figures written by an agent (FigureTweak 1.6)
+## Figures written by an agent (Figure-Best 1.6)
 
 A new figure script, from a person or an agent, needs nothing beyond this to be editable. Any matplotlib layout works
 (a `Page`, `plt.subplots`, `subfigures`, constrained or tight layout, pandas plotting, twin, polar, 3D and inset
@@ -107,7 +107,7 @@ images, contour and contourf, log axes, histograms, twin axes, box and violin pl
 3D, pie, stack plots, inset axes with hexbin, quiver, tables, drawn shapes, subfigures (keyed `fig/sub<i>/text/...`),
 pandas line/bar/area/scatter plots, pyplot-state scripts and several figures from one script.
 
-## Frames and Origin-style axis tools (FigureTweak 1.1, tweak.py `TWEAK_VERSION = "1.1"`)
+## Frames and Origin-style axis tools (Figure-Best 1.1, tweak.py `TWEAK_VERSION = "1.1"`)
 
 All stored in `<stem>.tweaks.json`, so the script stays the source and every setting can be switched back:
 
@@ -124,7 +124,7 @@ All stored in `<stem>.tweaks.json`, so the script stays the source and every set
 A paper whose `tweak.py` predates 1.1 shows none of this; re-run 接入新论文 on its figures folder: onboarding upgrades
 `tweak.py` and re-renders with the pixel comparison.
 
-## New figures from chart templates (FigureTweak 1.2)
+## New figures from chart templates (Figure-Best 1.2)
 
 The start page's 「新建图表」 (on a paper's page) makes a new editable figure from one of 43 chart templates
 (1.3; the gallery follows hiplot.cn's): bar + error bars, grouped / stacked bar, waterfall, lollipop, slope, bump
@@ -153,7 +153,7 @@ from then on: change data, settings or drawing code and rerun it.
 - The repository is public: sample data must be synthetic, never numbers from an unpublished paper.
 
 
-## Data, added series and template sources (FigureTweak 1.3, tweak.py `TWEAK_VERSION = "1.3"`)
+## Data, added series and template sources (Figure-Best 1.3, tweak.py `TWEAK_VERSION = "1.3"`)
 
 The editor's 「数据」 button (or a chart's 「数据与系列」 panel) opens the data dialog:
 
@@ -178,7 +178,7 @@ The editor's 「数据」 button (or a chart's 「数据与系列」 panel) open
 
 A paper whose `tweak.py` predates 1.3 shows no plotted data: re-run 接入新论文 on its figures folder.
 
-## Inserted charts, colour scope, grid (FigureTweak 1.4, tweak.py `TWEAK_VERSION = "1.4"`)
+## Inserted charts, colour scope, grid (Figure-Best 1.4, tweak.py `TWEAK_VERSION = "1.4"`)
 
 - **Insert a chart into an existing figure**: 插入 → 图表. The editor writes `<stem>_charts/<id>.py` (a chart template
   script) and `<id>.csv` beside the figure and records `"fig/added/<id>": {"add": {"type": "chart", "script": ...,
@@ -194,7 +194,7 @@ A paper whose `tweak.py` predates 1.3 shows no plotted data: re-run 接入新论
 - A paper whose tweak.py is older than the editor's gets a note with an upgrade button on the canvas panel
   (`/tweak_home`; the button opens the hub's onboarding for that folder, which re-renders with the pixel check).
 
-## Right-click menu and copied worktrees (FigureTweak 1.5)
+## Right-click menu and copied worktrees (Figure-Best 1.5)
 
 - Right-click an object: colour (with the colour scope), line style, width, opacity, font size and weight, chart
   style presets (期刊风 open frame / ticks out / no grid; Origin 风 full frame / ticks in / minor ticks; 网格风;
@@ -207,6 +207,78 @@ A paper whose `tweak.py` predates 1.3 shows no plotted data: re-run 接入新论
   worktree's script, so saved edits never showed in this copy (2026-10-30: a copy's keys pointed at the original worktree, and the
   grid switched off in the copy stayed on).
 - A dashed style on a stroke of width 0 (a band without an edge) is skipped; such items show no line-style section.
+
+## Figure editor properties (Figure-Best 2.0)
+
+These fields live on the existing artist keys. Remove a field to restore its script value. Existing `style`,
+`rotation`, `colors`, and other earlier fields still work.
+
+- Text and axis labels use `font_family`, `text_color`, `line_spacing`, and `box_style` (none/square/round)
+  with `box_pad`, `box_fill`, and `box_edge`. An annotation arrow supports `arrow_style`, `arrow_head`
+  (points), `arrow_connection` (straight/arc3/angle), and `arrow_rad` for arc3.
+- Per-axis tick groups use `tick_format` (auto/fixed0 through fixed4/percent/scientific/thousands),
+  `tick_pad`, `tick_labelsize`, `tick_length`, `tick_width`, and `tick_labels`. Percent treats 1 as 100%.
+- Axes use `x_invert`, `y_invert`, `aspect` (auto/equal), `x_labelpad`, `y_labelpad`, `x_side`,
+  `y_side`, and `spine_width_<side>` / `spine_color_<side>` (all/left/right/top/bottom).
+- Legends use `legend_columns`, `legend_fontsize`, `legend_title`, `legend_markerscale`, `legend_alpha`,
+  `legend_order` (permutation of script entry indices), and `legend_hidden` (indices to hide, zero-based).
+- Bars and patches use `bar_width` (factor around the centre), `hatch`, `edge_color`, and `edge_width`.
+  Scatter supports `scatter_size` (pt²) and `edge_color`. The error bar's layer supports `error_cap`,
+  `error_width`, and `error_color`. Lines use `draw_style` (default/steps-pre/steps-mid/steps-post).
+  Artists support `zorder` (front/back or a number).
+- Color bar axes use `cb_label`, `cb_step`, and `cb_labelsize`. Canvas `fig/figure` uses `figure_font`,
+  `figure_width` and `figure_height` (mm), `wspace` and `hspace` (GridSpec), and `export` (a list of
+  png300/png600/png1200/tiff/pdf/svg/eps). Exports are saved beside the script outputs. The figure-wide font
+  applies to text without a local family override.
+
+
+## Modes, help and themes (Figure-Best 2.0)
+
+- The figure editor has four modes (keys 1-4): 查看 view (nothing changes), 排版 layout (only mode that drags or
+  resizes), 样式 style (properties only), 数值 data (click a bar to edit its value in place; click elsewhere in a chart
+  for its data table). The in-place edit uses the `datum` record tweak.py writes for every bar patch
+  (`{axes, sid, row, col, value, horizontal}`) and stores the value like the data dialog does (`data.<sid>.y`).
+- The flowchart studio has 浏览 / 内容 / 排版 / 连线 (keys 1-4); nodes can be locked (`"lock": true`).
+- Every page shows a first-run guide (remembered per page as `fb.guide.<page>` in localStorage); ? or F1 reopens it
+  with all shortcuts. T cycles 日间 / 夜间 / 跟随系统, stored as `fb.theme` and shared by every page.
+
+## Flowcharts (流程图, Figure-Best 2.0)
+
+Clickable flowcharts live beside the figures as `<name>.flow.json` (the single source), `<name>.html` (generated, one
+self-contained page with the pictures inlined: lanes, stations, boxes, shapes, icons, images, notes, group frames,
+loops; clicking a node opens its detail tabs, zooming out or 总览 shows only the high-level pipeline) and
+`<name>_assets/` (imported images). The hub lists them under 流程图 and opens each in the 流程图工作台, a PPT-style
+studio: ribbon (开始 / 插入 / 排列 / 视图), a library on the left (shapes; icons: built-in, Iconify search, drawn by
+AI; images: file, drag-in, paste, URL, the paper's own figures), properties on the right, multi-select, align and
+distribute. Saving writes the JSON (old one kept as `.flow.json.bak`) and re-renders the page. A person and an agent
+edit the same file, so neither loses the other's changes.
+
+**An agent making or changing a flowchart** edits the JSON, then runs the program's `flow.py`:
+
+```
+python <Figure-Best source>/figuretweak/flow.py new    <dir>/<name>.flow.json --title 标题   # starter
+python <Figure-Best source>/figuretweak/flow.py check  <dir>/<name>.flow.json               # exit 1 on an ERROR
+python <Figure-Best source>/figuretweak/flow.py render <dir>/<name>.flow.json               # check, then write <name>.html
+```
+
+Schema and every field: `docs/flowchart.md` in the repository. The essentials:
+
+- `lanes` `{id, name, role, color, y, h}`; `nodes` `{id, lane, kind, x, y, w, h, step, title, note, chips, icon, one,
+  detail: {tab key: HTML}}` with `kind` stop | end (x, y = the dot) or box | shape | icon | image | note | group
+  (x, y = top-left, plus w, h); shape `shape` rect|round|pill|diamond|circle|hex|cylinder|doc|para, `text`, `fill`,
+  `stroke`, `color`, `size`; icon/image `asset`; `edges` `{from, to, style: main|loop|dash, label, bend, route: elbow,
+  arrow, color}`; `labels` `{x, y, text, style, size, bold, color}`; `assets` `{id: {kind: svg, svg} | {kind: image,
+  file, mime}}`; `tabs`; `legend`.
+- An icon an agent adds goes into `assets` as SVG markup (24x24, `stroke="currentColor"`); it is cleaned on save
+  and render. An image goes in `<name>_assets/` with an `assets` entry of kind image.
+- A station's title sits above its dot and its note and tool chips below (about 140 px wide): keep stations on one
+  lane at least 135 px apart. Use `route: "elbow"` to run along a line and turn once into a point below or above;
+  put a loop's `bend` in the gap between lanes.
+- Keep real numbers in `detail` traceable (`<p class="src">来源：…</p>`), like any figure.
+- Never hand-edit the generated `.html`; it is rewritten on every save and render.
+- Look at the rendered page (light and dark) before handing it over, as for any figure.
+- The studio's AI icons use the `ai` block of the user's `%LOCALAPPDATA%\figure_hub\config.json` (OpenAI-compatible
+  endpoint, models, key from an environment variable or the local gateway); never put keys in the repository.
 
 ## figure_labels.json
 

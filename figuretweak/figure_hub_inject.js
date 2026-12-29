@@ -6,7 +6,7 @@
   const css = document.createElement("style");
   css.textContent = `
     .hubPaper { display:inline-flex; align-items:center; gap:8px; padding:3px 12px 3px 8px; border:1px solid var(--line);
-                border-radius:16px; background:#fff; cursor:pointer; max-width:420px; }
+                border-radius:16px; background:var(--surface, #fff); color:var(--ink, #1b1b1b); cursor:pointer; max-width:420px; }
     .hubPaper:hover { border-color:var(--blue); background:var(--tint); }
     .hubPaper svg { flex:none; }
     .hubPaper b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

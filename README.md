@@ -1,4 +1,4 @@
-# FigureTweak · 论文调图
+# Figure-Best
 
 用代码画的 matplotlib 论文图，在浏览器里像 BioRender 一样手动微调：图层、属性、配色、拖放。
 **手动调整存成数据**（`<图名>.tweaks.json`），每次重新出图自动套用，所以脚本始终是唯一的源头，重跑永远不会丢掉手改。
@@ -9,7 +9,7 @@
 
 ## 下载
 
-从 [Releases](../../releases/latest) 下载 `FigureTweak.exe`（Windows，单文件，无需安装）。双击打开，或把论文的图文件夹拖到它上面。
+从 [Releases](../../releases/latest) 下载 `Figure-Best-windows.zip`（Windows，无需安装），解压后双击 `Figure-Best.exe`，或把论文的图文件夹拖到它上面。
 
 出图仍用你自己的 Python（装有 matplotlib 的那个），程序只负责界面和调度。
 
@@ -22,6 +22,7 @@
 - **Origin 式坐标轴与图层工具**：坐标轴起止范围、线性/对数、主刻度间隔、次刻度开关、刻度朝内/朝外、网格线；在数据坐标上加参考线（可带标注）；图例边框开关和九宫格位置；鼠标所在处的数据坐标读数（数据读取器）；线型、虚线段长、标记形状/大小/空心、色带与色标范围。
 - **新建图表（图表模板）**：43 种科研图表（含雷达图、山脊图、云雨图、桑基图、韦恩/UpSet、三元相图、PCA、等高线、火山图等），按“比较 / 排序 / 组成 / 分布 / 关系 / 多变量 / 趋势 / 区间 / 集合 / 催化”筛选；导入 CSV 或从 Excel 粘贴，选好对应的列，用论文自己的 style.py 预览，生成 `make_图名.py` + `图名_data.csv` 后直接进入编辑器。生成的是普通脚本，可以照常修改。
 - **数据与系列**：顶栏「数据」读出图表里画出的数值，表格里改（可从 Excel 粘贴）；在已有图表上「添加系列」（柱、折线、散点、面积，可带误差棒，柱子可与原有的并排）；模板做的图还能直接改源数据表、改图表设置或换图表类型。数值改动和添加的系列都记在 `<图名>.tweaks.json`，脚本不动。
+- **流程图工作台**：能点开看细节的流程图（泳道、站点、方框、回路），点节点看工具细则、功能解释和实例，缩小只剩主流程。像 PPT 一样的工作台里插入形状、表格、便签、分组框、图标（内置、在线搜索、AI 画）和图片（本地、网址、粘贴、论文图），多选对齐，保存时同时生成单文件网页；AI 助手改同一份 `<名称>.flow.json` 再运行 `python flow.py render`。见 [docs/flowchart.md](docs/flowchart.md)。
 - **全稿一致性检查**：跨图比较分图字母、标题、坐标轴标题、刻度、图例的字号，一键统一。
 - **叠加外部图**：在别处来的 SVG 上直接加标注。
 
@@ -56,7 +57,7 @@ python tweak.py --check <图文件夹> FigS7 --rerun
 ```bash
 pythonw figuretweak/figure_hub.py            # 打开论文列表
 pythonw figuretweak/figure_hub.py <文件夹>    # 直接打开这篇论文，没接入的话进入接入向导
-pwsh -File build.ps1 -Python <装有 pyinstaller 和 pillow 的 python>   # 构建 dist/FigureTweak.exe
+pwsh -File build.ps1 -Python <装有 pyinstaller 和 pillow 的 python>   # 构建 dist/Figure-Best/Figure-Best.exe 和 dist/Figure-Best-windows.zip
 ```
 
 推送 `v*` 标签时，GitHub Actions 会构建 exe 并附到对应的 Release 上。
@@ -65,7 +66,7 @@ pwsh -File build.ps1 -Python <装有 pyinstaller 和 pillow 的 python>   # 构�
 
 ---
 
-**English.** FigureTweak is a local browser editor for hand-adjusting code-generated matplotlib paper figures. Edits are
+**English.** Figure-Best is a local browser editor for hand-adjusting code-generated matplotlib paper figures. Edits are
 saved as data next to each figure and re-applied whenever the script re-renders, so the script remains the source of
-truth. Download `FigureTweak.exe` from Releases, run it, and use "接入新论文" (onboard a paper) on the folder with your
+truth. Download `Figure-Best-windows.zip` from Releases, unzip it, run `Figure-Best.exe`, and use "接入新论文" (onboard a paper) on the folder with your
 `style.py` and figure scripts.
